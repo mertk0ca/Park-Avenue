@@ -28,8 +28,11 @@ const PATIKA = {
 const ATES = [917.6, 913], ATESR = 56, BAR = [790, 922];
 const HAVUZSEKIL = (() => { const s = []; for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; let r = 137; const d = Math.abs(Math.atan2(Math.sin(a + 1.571), Math.cos(a + 1.571))); if (d < .5) r += 16 * Math.cos(d / .5 * 1.571); { const x = ATES[0] - HAVUZ[0], y = ATES[1] - HAVUZ[1] - 8, b = Math.cos(a) * x + Math.sin(a) * y, q = ATESR * ATESR - (x * x + y * y - b * b); if (b > 0 && q > 0) { const k = b - Math.sqrt(q), m = clamp(.5 + (r - k) / 16); r = lerp(r, k, m) - 8 * m * (1 - m); } } s.push([HAVUZ[0] + r * Math.cos(a), HAVUZ[1] + 8 + r * Math.sin(a)]); } return s; })();
 const COCUKSEKIL = egri([[1120, 690], [1160, 680], [1195, 692], [1215, 655], [1250, 636], [1278, 655], [1268, 695], [1236, 722], [1222, 770], [1182, 796], [1140, 775], [1116, 735], [1120, 690]], 48).slice(0, -1), MINIK = Array.from({ length: 28 }, (_, i) => [1091 + 25 * Math.cos(i / 28 * 6.2832), 638 + 25 * Math.sin(i / 28 * 6.2832)]);
-// Havuzun kuzey kıyısındaki iki yuvarlak palmiye adası (vaziyet görseli); merdivenler: üst ucu (u, v), en (m), basamak sayısı, alt kot
-const ADALAR = [[850, 668, 22], [963, 664, 19]], MERDIVEN = [[1395, 462, 3.2, 22, -4.1], [1048, 550, 2.6, 24, -4.4]];
+// Merdivenler: üst ucu (u, v), en (m), basamak sayısı, alt kot
+const MERDIVEN = [[1395, 462, 3.2, 22, -4.1], [1048, 550, 2.6, 24, -4.4]];
+// Kapalı otopark rampası: gişenin yanından istinat duvarının altına iner (u0-u1 arası, v0'dan duvara; y: duvar dibindeki kot, L: tünel boyu)
+const RAMPA = { u0: 426, u1: 491, v0: 1188, v1: 1152, y: -3.35, L: 13, egim: .1 }, rampaKot = (u, v) => lerp(egim(u, RAMPA.v0) + .04, RAMPA.y, smooth(0, 1, (RAMPA.v0 - v) / (RAMPA.v0 - RAMPA.v1)));
+const CEVREPARK = { u: 1120, v: 1580, a: 230, b: 105 }; // yolun karşısındaki küçük park
 const PATIKA_EN = { ust: 27, ust2: 26, halka: 20, alt: 30, dogu: 32, dogu2: 28, dogu3: 20, mutfak: 24 };
 const hatUzak = (p, u, v, kapali) => { let m = 1e9; for (let i = kapali ? 0 : 1; i < p.length; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy || 1)); m = Math.min(m, Math.hypot(u - a[0] - dx * t, v - a[1] - dy * t)); } return m; };
 const merdivende = (u, v, pay = 0) => MERDIVEN.some(([mu, mv, en, n]) => Math.abs(u - mu) < en / 2 / OL + 4 + pay && v > mv - 10 - pay && v < mv + n * .34 / OL + 12 + pay);
@@ -38,8 +41,8 @@ let PE_ = null; const yolPay = (u, v) => { PE_ ??= Object.entries(PATIKA).map(([
 const TAC = { agac: 30, agac2: 28, kizilA: 26, cicekli: 26, servi: 14, cam: 18, palmiye: 7, palmK: 8 };
 function dikilir(t, u, v) {
   if (u < -20 || u > 1900 || v < 20 || v > 1300) return true; const agac = t in TAC, p = agac ? TAC[t] : 2;
-  if (ADALAR.some(([a, b, R]) => Math.hypot(u - a, v - b) < R + 2)) return false;
-  for (const s of [HAVUZSEKIL, COCUKSEKIL, MINIK]) if (inPoly(s, u, v) || hatUzak(s, u, v, true) < (agac ? Math.max(p * .45, 6) : 3)) return false;
+  if (u > 400 && u < 510 && v > 1150 && v < 1335) return false; // kapalı otopark girişinin önü açık kalır
+  for (const s of [HAVUZSEKIL, COCUKSEKIL, MINIK]) if (inPoly(s, u, v) || hatUzak(s, u, v, true) < (t === 'palmiye' ? 25 : agac ? Math.max(p * .45, 6) : 3)) return false;
   if (merdivende(u, v, agac ? 16 : 2)) return false; if (yolPay(u, v) < (agac ? p * .55 : 1.5)) return false;
   if (agac && t !== 'palmiye' && [DOGU, KUYRUK, ICKENAR].some(q => hatUzak(q, u, v) < p * .55)) return false;
   return true;
@@ -56,8 +59,8 @@ function vaziyetBoya(kucuk) { // zemin rengi: bütün siteyi tek dokuya çizer
   // site içi çim
   const SITE = [[30, 60], [30, 1200], [830, 1200], [1180, 1130], [1500, 980], [1700, 872], [1790, 790], [1790, 60]]; dolu(SITE, '#647a38'); g.save(); yol(SITE, true); g.clip(); benek(1500, 30, 1790, 60, 1200, 34, ['#6f8540', '#587034', '#73873f']); g.restore();
   // lavanta basamakları ve toprak tarhlar
-  { const q = egri([[583, 900], [584, 950], [622, 1030], [700, 1076], [790, 1086]], 60); cizgi(q, 40, '#5d4a3a'); for (let i = 2; i < q.length - 2; i += 3) { const a = q[i - 1], b = q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[1] - a[1]) / L * 18, y = -(b[0] - a[0]) / L * 18; g.beginPath(); g.moveTo(q[i][0] - x, q[i][1] - y); g.lineTo(q[i][0] + x, q[i][1] + y); g.lineWidth = 7; g.strokeStyle = '#6a5583'; g.stroke(); } }
-  dolu(egri([[560, 925], [578, 960], [572, 1000], [545, 1040], [528, 1055], [548, 990], [560, 925]], 30), '#8a4632'); dolu(egri([[775, 1085], [860, 1076], [960, 1070], [968, 1105], [920, 1130], [820, 1138], [775, 1120], [775, 1085]], 40), '#7a5a40');
+  { const q = egri([[583, 900], [584, 950], [622, 1030], [700, 1076], [790, 1086]], 60); cizgi(q, 40, '#5b5a3a'); for (let i = 2; i < q.length - 2; i += 3) { const a = q[i - 1], b = q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[1] - a[1]) / L * 18, y = -(b[0] - a[0]) / L * 18; g.beginPath(); g.moveTo(q[i][0] - x, q[i][1] - y); g.lineTo(q[i][0] + x, q[i][1] + y); g.lineWidth = 7; g.strokeStyle = '#6b6a62'; g.stroke(); } }
+  dolu(egri([[560, 925], [578, 960], [572, 1000], [545, 1040], [528, 1055], [548, 990], [560, 925]], 30), '#5a5c33'); dolu(egri([[775, 1085], [860, 1076], [960, 1070], [968, 1105], [920, 1130], [820, 1138], [775, 1120], [775, 1085]], 40), '#5f6238');
   benek(900, 400, 1780, 330, 1140, 9, ['#4f6630', '#7f9348', '#5d7436']);
   return canvasToTex(c);
 }

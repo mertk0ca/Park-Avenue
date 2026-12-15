@@ -13,7 +13,7 @@ const GRUPLAR = [
 const DAIRELER = [
   {
     id: 'e-garden-51', grup: 'garden', tip: '5+1', ad: 'Villa Garden 5+1', bilgi: 'E Blok, bahçe katı, 172 m²',
-    kutu: [-.1, 0, 2, 13.46, 5.95, 14.2], on: 8.03, etiket: [6.7, 6.5, 8.2], bakis: { a: .25, e: .2, r: 44 },
+    kutu: [-.1, 0, 2, 13.46, 5.95, 14.2], on: 8.03, etiket: [6.7, 4.4, 8.3], bakis: { a: .25, e: .2, r: 44 },
     giris: [[12.5, 13, 42], [9.6, 5.2, 24], [8.75, 2.45, 15.2], [8.56, 1.64, 10.9], [8.48, 1.6, 8.0], [8.6, 1.6, 6.15]], kapi: [8.45, 1.55, 4.6], bak: [11.4, .95, 3.3],
     bahceGiris: [[14, 12, 40], [12.2, 5, 25], [11.2, 2.4, 16.4], [10.9, 1.6, 13.0]], bahceBak: [7.0, 1.7, 7.6],
     ic: () => ({ odalar: ROOMS, rota: ROTA, duraklar: DURAKLAR }),

@@ -1,8 +1,9 @@
-// ---------- Rehberli tur: giriş kapısından başlar, bütün odaları gezer, maket görünümünde biter ----------
+// ---------- Rehberli tur: salondan başlar, bahçeye çıkıp döner, bütün odaları gezer, maket görünümünde biter ----------
 // [x, y, z,  bakış x, y, z,  durak]   durak: [oda, süre (sn), başlık, alan, öne çıkan özellik, bakış kayması]
 const ROTA = [
-  [10.9, 1.6, 13.0, 7.0, 1.7, 7.6, ['bahce', 6.5, 'Bahçe', 'Salona açılır', 'Ahşap terası, yemek masası ve oturma köşesiyle eve özel bahçe', .12]],
-  [8.6, 1.6, 10.6, 8.5, 1.5, 4], [8.48, 1.6, 8.0, 9.4, 1.2, 3.4], [8.2, 1.6, 6.9, 10.7, 1.05, 3.4, ['salon', 6, 'Salon ve Mutfak', '60,00 m²', 'Bahçeye bakan üç pencereli, mutfakla birleşen yaşam alanı', .12]],
+  [8.2, 1.6, 6.6, 10.7, 1.05, 3.4, ['salon', 6, 'Salon ve Mutfak', '60,00 m²', 'Bahçeye bakan üç pencereli, mutfakla birleşen yaşam alanı', .12]],
+  [8.46, 1.6, 7.5, 8.6, 1.4, 12], [8.48, 1.6, 8.5, 9.2, 1.3, 14], [9.0, 1.6, 11.0, 10.4, 1.3, 16], [10.9, 1.6, 13.0, 7.0, 1.7, 7.6, ['bahce', 6.5, 'Bahçe', 'Salona açılır', 'Ahşap terası, yemek masası ve oturma köşesiyle eve özel bahçe', .12]],
+  [8.7, 1.6, 10.8, 8.5, 1.5, 4], [8.48, 1.6, 8.2, 9.4, 1.2, 3.4],
   [8.1, 1.6, 5.1, 11.6, 1.0, 4.4], [8.0, 1.6, 3.5, 12.4, 1.0, 5.5, ['salon', 5, 'Oturma alanı', '60,00 m² salonda', 'Mermer televizyon duvarı ve gizli aydınlatmalı asma tavan', .14]],
   [8.25, 1.6, 4.4, 7.0, .9, 6.4, ['yemek', 5, 'Yemek alanı', '60,00 m² salonda', 'Mutfakla pencere arasında altı kişilik masa', .12]],
   [6.85, 1.6, 4.62, 4.3, 1.0, 6.0], [5.75, 1.6, 4.95, 3.9, 1.15, 6.25, ['mutfak', 5.5, 'Mutfak', '60,00 m² salonda', 'L tezgâh, ankastre cihazlar ve tavana kadar dolap', .16]],
@@ -30,9 +31,9 @@ function turHazirla() {
 }
 const yumusak = (x, T) => { const r = Math.min(.45, 1.3 / T), v = 1 / (1 - r); return x < r ? v * x * x / (2 * r) : x > 1 - r ? 1 - v * (1 - x) ** 2 / (2 * r) : v * (x - r / 2); };
 
-function startTour(at = 0) {
-  if (A.mode !== 'site') gecis(1.2); A.suz = A.kalk = null; A.fin = null; const oda0 = A.mode === 'walk' ? A.room : null; if (A.mode !== 'site') setMode('walk', true); A.room = oda0; document.body.classList.remove('temiz', 'bitti'); document.body.classList.add('turda'); $('#ipucu')?.classList.add('off'); A.still = false; A.go = null; A.keys = {};
-  A.turV ??= turHazirla(); const hava = at === 0 && (A.room !== 'bahce' || A.mode === 'site'); A.ucus = null; A.tour = { s: at, t: 0, hold: 0, dur: false }; if (hava) { if (A.mode === 'site') siteOdak(null); ucusBaslat(5.2); } else durakKur(at); if (SES.acik) SES.baslat(); else SES.seviye(); duraklat(false);
+function startTour(at = 0) { // yalnız dairenin içinden ya da maketinden başlar
+  if (A.mode === 'site' || A.ucus) return; gecis(.9, true); A.suz = A.kalk = A.katG = A.fin = null; setMode('walk', true); document.body.classList.remove('temiz', 'bitti'); document.body.classList.add('turda'); $('#ipucu')?.classList.add('off'); A.still = false; A.go = null; A.keys = {};
+  A.turV ??= turHazirla(); A.tour = { s: at, t: 0, hold: 0, dur: false }; durakKur(at, true); if (SES.acik) SES.baslat(); else SES.seviye(); duraklat(false);
 }
 function durakKur(s, akis) { // kamerayı doğrudan bir durağa yerleştirir
   if (A.mode !== 'walk') setMode('walk', true); A.ucus = null; const k = ROTA[DURAKLAR[s].i], t = A.tour; t.s = s; t.t = 0; t.hold = k[6][1]; t.kal = t.hold; A.pos.set(k[0], k[1], k[2]); look(k[3], k[4], k[5]); t.yaw = A.yaw; t.pitch = A.pitch; A.px = A.pos.x; A.pz = A.pos.z; t.hiz = 1; if (!akis) { pozSifir(); itme(.4, 2.2); } clearTimeout(A.kartZ); A.kartZ = setTimeout(() => { if (A.tour === t) kart(t.s); }, 420); DOORS.forEach(d => { d.want = 0; }); snapDoors();
@@ -65,9 +66,18 @@ function stepTour(dt) {
 
 // ---------- Final: kamera yükselir, çatı açılır, üst kat kalkıp yana yerleşir ----------
 function orbitKur() {
-  const o = A.orb, as = innerWidth / innerHeight, dik = as < 1, tv = Math.tan(20 * PI / 180), kisa = innerHeight < 500; o.tx = 6.7; A.dirty = 12;
-  if (A.floor !== 2) { o.a = .55; o.e = .95; o.tz = A.floor ? 4.1 : 7; o.r = (dik ? 26 : 15) * (A.floor ? 1 : 1.42); return; }
-  o.a = 0; o.e = .98; o.tz = dik ? 7 : 6.6; o.r = dik ? Math.max(9.8 / (tv * as), 15.2 / tv) : Math.max(15.6 / (tv * as) + 3, 8.9 / tv + 2); o.tz += (dik ? (A.fin ? 135 : 8) : kisa ? 12 : A.fin ? 90 : 14) * 2 * o.r * tv / innerHeight / Math.sin(o.e); /* kartın üstünde kalsın */ if (!dik && kisa && !A.fin) o.r *= 1.08;
+  const o = A.orb, as = innerWidth / innerHeight, dik = as < 1, tv = Math.tan(20 * PI / 180), kisa = innerHeight < 500; o.tx = 6.7; o.ty = A.floor === 2 ? 1 : A.floor * F2 + .6; A.dirty = 12;
+  o.a = 0; o.e = .98; if (A.floor !== 2) { const g = A.floor; o.r = Math.max((g ? 6.2 : 9) / tv + (dik ? 4 : 0), 7.4 / (tv * as) + (g ? 4.5 : 5)); o.tz = (g ? 4.1 : 7) + (dik ? .5 : g ? .1 : 1.1); return; }
+  o.tz = dik ? 7 : 6.6; o.r = dik ? Math.max(9.8 / (tv * as), 15.2 / tv) : Math.max(15.6 / (tv * as) + 3, 8.9 / tv + 2); o.tz += (dik ? (A.fin ? 135 : 8) : kisa ? 12 : A.fin ? 90 : 14) * 2 * o.r * tv / innerHeight / Math.sin(o.e); /* kartın üstünde kalsın */ if (!dik && kisa && !A.fin) o.r *= 1.08;
+}
+// Kat seçimi: kalan kat yerinde durur, öbürü yumuşakça belirir ya da silinir; ardından kamera yeni çerçeveye tek harekette süzülür
+function katSec(f) {
+  if (A.kalk || A.fin?.faz === 1 || f === A.floor && !A.katG) return; const o = A.orb, e = A.floor, al = () => ({ a: o.a, e: o.e, r: o.r, tx: o.tx, ty: o.ty, tz: o.tz }); if (f === e) return; gecis(.42, true); A.yak = null; A.fin = null; A.ayr = 1;
+  const p0 = al(), k = f === 2 ? e : f, w = katKay(k).multiplyScalar(f === 2 ? 1 : e === 2 ? -1 : 0); p0.tx += w.x; p0.ty += w.y; p0.tz += w.z; // aynı nokta, yeni düzenin konumuyla
+  A.floor = f; orbitKur(); const p1 = al(); if (e !== 2 && f !== 2) { p1.a = p0.a; p1.e = p0.e; } p1.a = p0.a + aciFark(p1.a, p0.a); Object.assign(o, p0); A.katG = { t: 0, sn: f !== 2 && e !== 2 ? 1.1 : 1.5, p0, p1 }; katDugme(); snapDoors();
+}
+function katAdim(dt) {
+  const g = A.katG, o = A.orb; g.t += Math.min(dt, .05); const u = clamp((g.t - .3) / g.sn), s = u * u * u * (u * (u * 6 - 15) + 10), q = n => lerp(g.p0[n], g.p1[n], s); for (const n of ['tx', 'ty', 'tz']) o[n] = q(n); if (!g.r) o.r = Math.exp(lerp(Math.log(g.p0.r), Math.log(g.p1.r), s)); if (!g.el) { o.a = q('a'); o.e = q('e'); } A.dirty = Math.max(A.dirty, 4); if (u >= 1) A.katG = null;
 }
 // Katların makette kayma miktarı (dünya geometrisi değişmez, kamera kaydırılarak çizilir)
 function katKay(k) { const e = smooth(0, 1, A.ayr ?? 0), dik = innerWidth < innerHeight, s = k ? 1 : -1; return dik ? V3(0, k ? -F2 * e + 1.5 * Math.sin(PI * e) : 0, -s * 6.15 * e) : V3(s * 7.45 * e, k ? -F2 * e + 1.5 * Math.sin(PI * e) : 0, 0); }
@@ -93,4 +103,4 @@ function karart(sn = 1.4) { $('#veil').animate([{ opacity: 1 }, { opacity: 1, of
 function itme(m = .35, sn = 1.8) { A.itme = { m, sn, t: 0 }; }
 function itmeUygula(dt) { const q = A.itme; if (!q) return; q.t += dt; const u = Math.min(1, q.t / q.sn), k = q.m * Math.pow(1 - u, 3); if (u >= 1) A.itme = null; A.cam.position.x += Math.sin(A.yaw) * k; A.cam.position.z += Math.cos(A.yaw) * k; A.dirty = Math.max(A.dirty, 3); }
 function pozSifir() { A.pozL = undefined; }
-function katEtiket() { const on = ikiKat() && (A.ayr ?? 0) > .96; for (const k of [0, 1]) { const e = $('#et' + k); e.classList.toggle('on', on); if (!on) continue; const p = V3(6.7, k * F2 + 2.7, -.2).add(katKay(k)).project(A.cam); e.style.transform = `translate(-50%,-135%) translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px)`; } }
+function katEtiket() { const on = ikiKat() && !A.katG && (A.ayr ?? 0) > .96; for (const k of [0, 1]) { const e = $('#et' + k); e.classList.toggle('on', on); if (!on) continue; const p = V3(6.7, k * F2 + 2.7, -.2).add(katKay(k)).project(A.cam); e.style.transform = `translate(-50%,-135%) translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px)`; } }
