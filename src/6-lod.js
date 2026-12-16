@@ -29,9 +29,9 @@ function lodMal(m, yalin) {
   const ck = m.customProgramCacheKey.bind(m); c.customProgramCacheKey = () => ck() + (yalin ? 'lodL' : 'lodH'); LOD.mal.set(k, c); return c;
 }
 // Var olan kopyalı nesneyi (eşya takımları) aynı düzene alır
-function lodAl(S, q, o = {}) { const L = []; for (let i = 0; i < q.count; i++) { const m = new THREE.Matrix4(); q.getMatrixAt(i, m); L.push(m); } const t = lodEkle(S, q.geometry, null, q.material, L, 'esya', { golge: q.userData.golge, e1: .0028, ...o }); q.parent?.remove(q); return t; }
+function lodAl(S, q, o = {}) { const L = []; for (let i = 0; i < q.count; i++) { const m = new THREE.Matrix4(); q.getMatrixAt(i, m); L.push(m); } const t = lodEkle(S, q.geometry, null, q.material, L, 'esya', { golge: q.userData.golge, e1: .0042, ...o }); q.parent?.remove(q); return t; }
 function lodYaz(t, hepsi, P, cx, cy, cz, tf) {
-  const { M, C, K, H, hi, lo } = t, lk = A.lodK ?? 1, e0 = t.e0 * lk, e1 = t.e1, B0 = e0 * .8, B1 = e0 * 1.3, C1 = e1 * 1.8; let a = 0, b = 0;
+  const { M, C, K, H, hi, lo } = t, lk = (A.lodK ?? 1) * (A.mode === 'walk' && A.room !== 'bahce' ? 1.5 : 1), e0 = t.e0 * lk, e1 = t.e1, B0 = e0 * .8, B1 = e0 * 1.3, C1 = e1 * 1.8; let a = 0, b = 0;
   const D = [[hi.instanceMatrix.array, hi.instanceColor?.array, hi.geometry.attributes.lodF.array], lo ? [lo.instanceMatrix.array, lo.instanceColor?.array, lo.geometry.attributes.lodF.array] : null];
   const yaz = (yk, i, j, x, y) => { const n = j - i, [m, c, f] = D[yk ? 0 : 1], o = yk ? a : b; if (n === 1) { for (let k = 0, p = i * 16, r = o * 16; k < 16; k++) m[r + k] = M[p + k]; if (C) for (let k = 0; k < 3; k++) c[o * 3 + k] = C[i * 3 + k]; } else { m.set(M.subarray(i * 16, j * 16), o * 16); if (C) c.set(C.subarray(i * 3, j * 3), o * 3); } for (let k = 0; k < n; k++) { f[(o + k) * 2] = x; f[(o + k) * 2 + 1] = y; } if (yk) a += n; else b += n; };
   if (hepsi) yaz(!lo, 0, t.N, lo ? 0 : 1, 1);
@@ -45,7 +45,7 @@ function lodYaz(t, hepsi, P, cx, cy, cz, tf) {
   for (const [q, n] of [[hi, a], [lo, b]]) if (q) { q.count = n; q.visible = n > 0; if (n) for (const [at, k] of [[q.instanceMatrix, 16], [q.instanceColor, 3], [q.geometry.attributes.lodF, 2]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, n * k); at.needsUpdate = true; } } LOD.say[0] += a; LOD.say[1] += b;
 }
 function lodGuncelle(c, hepsi = false) { // hepsi: gölge haritası için bütün kopyalar, yalın hâliyle
-  const im = hepsi ? 'h' : [c.fov.toFixed(2), c.aspect.toFixed(3), A.portal ? 1 : 0, A.lodK ?? 1, A.kayma > 0 ? A.kayma.toFixed(3) : 0].join(), sabit = im === LOD.imza; if (hepsi && sabit) return;
+  const im = hepsi ? 'h' : [c.fov.toFixed(2), c.aspect.toFixed(3), A.portal ? 1 : 0, A.mode === 'walk' && A.room !== 'bahce' ? 1 : 0, A.lodK ?? 1, A.kayma > 0 ? A.kayma.toFixed(3) : 0].join(), sabit = im === LOD.imza; if (hepsi && sabit) return;
   if (sabit) { const pay = A.mode === 'site' ? Math.min(3, .004 * (A.so?.r ?? 60)) : .12; let ayni = c.position.distanceTo(LOD.p) < pay && c.quaternion.angleTo(LOD.q) < c.fov * PI / 360 * LODPAY * .7; if (ayni && A.portal) ayni = A.portal.elements.every((v, i) => Math.abs(v - LOD.po.elements[i]) < .05 * Math.max(1, Math.abs(LOD.po.elements[i]))); if (ayni) return; }
   LOD.imza = im; LOD.say = [0, 0]; (LOD.p ??= V3()).copy(c.position); (LOD.q ??= new THREE.Quaternion()).copy(c.quaternion); if (A.portal) (LOD.po ??= new THREE.Matrix4()).copy(A.portal);
   const P = new Float64Array(20); if (!hepsi) { c.updateMatrixWorld(); LOD.f ??= new THREE.Frustum(); LOD.f.setFromProjectionMatrix((LOD.m ??= new THREE.Matrix4()).multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).premultiply(A.portal ?? LOD.bir).premultiply(LOD.kuc ??= new THREE.Matrix4().makeScale(1 / (1 + LODPAY), 1 / (1 + LODPAY), 1))); [0, 1, 2, 3, 5].forEach((k, i) => { const p = LOD.f.planes[k]; P.set([p.normal.x, p.normal.y, p.normal.z, p.constant], i * 4); }); }

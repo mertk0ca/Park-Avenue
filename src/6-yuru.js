@@ -26,13 +26,15 @@ function yuruAdim(dt) {
   g.v += (2.3 * clamp(kal * 1.5, .22, 1) - g.v) * (1 - Math.exp(-dt * 7)); A.dirty = 6; if (kal < .04) { A.go = null; return; } const q = Math.min(d, g.v * dt), x0 = A.pos.x, z0 = A.pos.z; move((p.x - x0) / d * q, (p.z - z0) / d * q); g.dur = Math.hypot(A.pos.x - x0, A.pos.z - z0) < q * .2 ? (g.dur ?? 0) + dt : 0; if (g.dur > .35) A.go = null;
 }
 // Fare kilidi: daire gezilirken imleç gizlenir, bakış doğrudan fareyi izler; Esc serbest bırakır
-const KILIT = { on: false, iste: false };
+const KILIT = { on: false, iste: false, s: 0, red: 0, yok: false };
 const kilitOlur = () => A.basladi && A.mode === 'walk' && !A.tour && !A.fin && !A.ucus && !A.kalk;
-function kilitle() { const c = $('#c'); if (KILIT.on || !c.requestPointerLock || !matchMedia('(pointer:fine)').matches || !kilitOlur()) return; try { c.requestPointerLock()?.catch?.(() => 0); } catch { /* tarayıcı izin vermezse sürükleyerek bakılır */ } }
+// Esc'den sonra tarayıcı kısa süre yeni kilide izin vermez: istek sessizce yinelenir. Hiç izin vermeyen ortamda (yok) tıklama eskisi gibi yürütür
+function kilitle(n = 0, no = ++KILIT.s) { const c = $('#c'), red = () => { if (KILIT.on || no !== KILIT.s) return; if (n < 5) setTimeout(() => { if (no === KILIT.s && navigator.userActivation?.isActive !== false) kilitle(n + 1, no); }, 320); else if (++KILIT.red > 1) KILIT.yok = true; }; if (KILIT.on || !c.requestPointerLock || !matchMedia('(pointer:fine)').matches || !kilitOlur()) return; try { c.requestPointerLock()?.catch?.(red); } catch { red(); } }
 function kilitBirak() { KILIT.iste = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function kilitKur() {
-  document.addEventListener('pointerlockchange', () => { KILIT.on = document.pointerLockElement === $('#c'); document.body.classList.toggle('kilit', KILIT.on); $('#esc').textContent = KILIT.on ? 'Fareyi serbest bırakmak için Esc' : 'Fareyle bakmak için görüntüye tıklayın'; if (KILIT.on) { $('#ipucu')?.classList.add('off'); document.activeElement?.blur?.(); } else A.keys = {}; KILIT.atla = 2; });
-  document.addEventListener('mousemove', e => { if (!KILIT.on || A.suz || A.fin || A.ucus || A.tour) return; if (KILIT.atla-- > 0) return; const x = e.movementX, y = e.movementY; if (Math.abs(x) > 350 || Math.abs(y) > 350) return; /* bazı sürücülerin ani sıçraması */ const k = .0021 * A.fov / 68; A.yaw -= x * k; A.pitch = clamp(A.pitch - y * k, -1.35, 1.35); A.dirty = Math.max(A.dirty, 4); });
+  addEventListener('pointerdown', e => { if (e.target !== $('#c')) KILIT.s++; }, true); // düğmeye basıldıysa bekleyen kilit isteği düşer
+  document.addEventListener('pointerlockchange', () => { KILIT.on = document.pointerLockElement === $('#c'); document.body.classList.toggle('kilit', KILIT.on); $('#esc').textContent = KILIT.on ? 'Fareyi serbest bırakmak için Esc' : 'Fareyle bakmak için görüntüye tıklayın'; if (KILIT.on) { KILIT.red = 0; KILIT.yok = false; $('#ipucu')?.classList.add('off'); document.activeElement?.blur?.(); } else A.keys = {}; KILIT.atla = 2; });
+  document.addEventListener('mousemove', e => { if (!KILIT.on || A.suz || A.fin || A.ucus || A.tour) return; if (KILIT.atla-- > 0) return; const x = e.movementX, y = e.movementY; if (Math.abs(x) > 350 || Math.abs(y) > 350) return; /* bazı sürücülerin ani sıçraması */ const k = .0013 * A.fov / 68; A.yaw -= x * k; A.pitch = clamp(A.pitch - y * k, -1.35, 1.35); A.dirty = Math.max(A.dirty, 4); });
 }
 // Daireye düğmeyle girilince kilit, görüntü hazır olur olmaz kendiliğinden kurulur
 function kilitAdim() { const o = kilitOlur(); if (o !== KILIT.o) { KILIT.o = o; document.body.classList.toggle('gezer', o); if (o) KILIT.iste = true; } if (KILIT.on) { if (!kilitOlur()) kilitBirak(); return; } if (KILIT.iste && kilitOlur() && !A.suz) { KILIT.iste = false; if (navigator.userActivation?.isActive) kilitle(); } }

@@ -1,5 +1,5 @@
 // ---------- Sıcak modern lüks: tek renk paleti ve malzeme kütüphanesi ----------
-const STIL = { warm: [1, .92, .83], lamp: 1.12, gok: 1.12, gunes: .55, sekme: 1.2, lamba: 5.5, poz: 1.06, uyum: .86, geceK: .7 };
+const STIL = { warm: [1, .92, .83], lamp: 1.12, gok: 1.12, gunes: .55, sekme: 1.2, lamba: 5.5, poz: 1.05, uyum: .86, geceK: .7, gunIc: .125, gunLamba: .11 };
 const T = {}; // paylaşılan dokular
 const SHARED = ['linen', 'boucle', 'velvet', 'leather', 'knit', 'plaster', 'leaf', 'beton'];
 const std = (o = {}, t = {}, k = THREE.MeshStandardMaterial) => { const { ns, ...r } = o, m = new k({ roughness: .8, ...t, ...r }); if (ns !== undefined) m.normalScale = new THREE.Vector2(ns, ns); return m; };
@@ -7,7 +7,7 @@ const basic = (r, g, b) => { const m = new THREE.MeshBasicMaterial(); m.color.se
 const sheen = (color, t, s, sr = .5, o = {}) => std({ color, roughness: .95, sheen: 1, sheenColor: new THREE.Color(s), sheenRoughness: sr, ...o }, t, THREE.MeshPhysicalMaterial);
 
 const PAL = {
-  wall: '#f2efe8', ceil: '#f8f6f2', panel: '#c3b8a9',
+  wall: '#e7e1d6', ceil: '#f1ede5', panel: '#c3b8a9',
   parke: ['#7b6c5e', '#675a4d', '#4b4037'], zemin: ['#e0dad0', '#d3cbbf', '#ece7df'], ceviz: ['#75655a', '#5c4d42', '#392e27'], mese: ['#b7a38b', '#98836c', '#6b5947'],
   mermer: ['#ece8e1', '#ddd6cb', '#b3a596'], traverten: ['#dcd4c7', '#cdc3b4', '#ad9f8d'], duvarTas: ['#d5cdc1', '#c8beb0', '#b2a696'],
   bronz: '#b5a48c', koyu: '#312c28', dolap: '#a2968a', dolapUst: '#e9e5dd',
@@ -27,7 +27,7 @@ async function buildMaterials(tick) {
   Object.assign(M, {
     wall: wl(P.wall), ceil: wl(P.ceil), facade: wl('#a2937f'), trim: std({ color: '#f1ebe1', roughness: .55 }), kesit: new THREE.MeshBasicMaterial({ color: '#8f8577' }), sill: std({ roughness: .35 }, marble), siva: std({ color: '#82766a', roughness: .9, ns: .7 }, T.beton),
     
-    floorWood: std({ roughness: .68, ns: 1.15 }, fw), floorStone: std({ roughness: .5, ns: .8 }, fs), floorBath: std({ roughness: .46, ns: .6 }, fb), tile: std({ roughness: .34, ns: .7 }, tile),
+    floorWood: std({ roughness: .58, ns: 1.15 }, fw), floorStone: std({ roughness: .5, ns: .8 }, fs), floorBath: std({ roughness: .46, ns: .6 }, fb), tile: std({ roughness: .34, ns: .7 }, tile),
     door: std({ color: '#f1eee8', roughness: .48 }), frame: std({ color: P.koyu, roughness: .45, metalness: .4 }),
     winGlass: std({ color: '#dfeaf0', transparent: true, opacity: .07, roughness: .02, depthWrite: false }), railGlass: std({ color: '#dfe9e4', opacity: .13, roughness: .02, ...gl }), glassEdge: std({ color: '#cfe0d8', roughness: .1, opacity: .8, ...gl }),
     stair: std({ roughness: .55, ns: 1 }, wood), stairBody: wl(P.wall), omurga: std({ color: '#ece6db', roughness: .62 }), bronz: std({ color: '#4a3d33', roughness: .38, metalness: .8 }),

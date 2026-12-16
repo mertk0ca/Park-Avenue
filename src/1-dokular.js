@@ -41,9 +41,16 @@ function normalUret(bm, d, eski = null) { // yükseklikten normal: WebGL tarafı
   const rt = eski ?? new THREE.WebGLRenderTarget(bm.width, bm.height, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: MAXA, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), e = R.getRenderTarget();
   NORM.m.uniforms.t.value = t; NORM.m.uniforms.b.value = bm.kucuk ? d.b / 2 : d.b; R.setRenderTarget(rt); R.render(NORM.q, NORM.c ??= new THREE.Camera()); R.setRenderTarget(e); t.dispose(); NORM.L.push([bm, d, rt]); return rt.texture;
 }
+// Telefon ekran kartı belleğini boşaltınca ImageBitmap'lerin içi de silinir: dokular gömülü veriden yeniden çözülür
+const DKAYIT = []; // [gömülü veri, doku, yükseklik mi, tanım]
+const dokuCoz = async (s, kck) => { if (!s) return null; const b = await webpBit(s); if (!kck || b.width <= 512) return b; const q = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); q.kucuk = 1; return q; }; // telefonda doku belleği dörtte birine iner
+async function dokuYenile() {
+  const K = new Set(); for (const [s, src] of DKAYIT) { const b = await dokuCoz(s, src.kck); src.data?.close?.(); src.data = b; K.add(src); } for (const q of NORM.L) { const b = await dokuCoz(q[1].h, q[0].kck); q[0].close?.(); b.kck = q[0].kck; q[0] = b; }
+  A.S.traverse(o => { for (const m of [].concat(o.material ?? [])) for (const t of Object.values(m)) if (t?.isTexture && K.has(t.source)) t.needsUpdate = true; });
+}
 async function JOBS(k, ...a) {
   const ad = JSON.stringify([k, ...a]), d = DOKU[ad]; if (!d) { console.error('Doku yok:', ad); return {}; }
-  const kck = TELEFON(), [c, h, r] = await Promise.all([d.c, d.h, d.r].map(async s => { if (!s) return null; const b = await webpBit(s); if (!kck || b.width <= 512) return b; const q = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); q.kucuk = 1; return q; /* telefonda doku belleği dörtte birine iner */ })), o = {}, kur = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA; if (d.s) t.repeat.set(1 / d.s[0], 1 / d.s[1]); if (d.rot) t.rotation = d.rot; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, dk = b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; return t; };
-  if (d.tek) { const t = dk(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXA; return t; }
-  if (c) o.map = kur(dk(c), true); if (r) o.roughnessMap = kur(dk(r)); if (h) o.normalMap = kur(normalUret(h, d)); return o;
+  const kck = TELEFON(), [c, h, r] = await Promise.all([d.c, d.h, d.r].map(s => dokuCoz(s, kck))), o = {}, kur = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA; if (d.s) t.repeat.set(1 / d.s[0], 1 / d.s[1]); if (d.rot) t.rotation = d.rot; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, dk = (b, s) => { const t = new THREE.Texture(b); t.source.kck = kck; DKAYIT.push([s, t.source]); t.flipY = false; t.needsUpdate = true; return t; };
+  if (d.tek) { const t = dk(c, d.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXA; return t; }
+  if (c) o.map = kur(dk(c, d.c), true); if (r) o.roughnessMap = kur(dk(r, d.r)); if (h) h.kck = kck; if (h) o.normalMap = kur(normalUret(h, d)); return o;
 }

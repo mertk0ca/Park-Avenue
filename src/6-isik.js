@@ -10,7 +10,7 @@ const ODA = [ // ad, kat, iç kutu x0 x1 z0 z1, tavan, zemin türü, kutunun iç
   ['oda7', 1, 3.7, 6.96, 3.71, 7.86, 2.7, 'ahsap', []], ['oda8', 1, 7.06, 9.97, 3.71, 7.86, 2.7, 'ahsap', []], ['oda9', 1, 10.07, 13.06, 2.8, 7.86, 2.7, 'ahsap', [[10, 11.34, 2.7, 3.66]]], ['hol', 1, 3.7, 13.06, .25, 3.6, 2.5, 'ahsap', [[3, 8.8, 0, 2.2], [8.8, 9.7, 0, 2.2], [11.36, 13.1, 2.75, 3.7]]],
 ];
 const YANSI = { tas: [.48, .45, .40], ahsap: [.22, .19, .155], duvar: [.64, .62, .58], tavan: [.78, .77, .74] };
-const LGUC = { emSpot: 62, emStrip: 3.6, emSoft: 1.7, emW: 5.2, emStair: 1.5, emLamba: 4.6, shade: 1.5 };
+const LGUC = { emSpot: 62, emStrip: 3.6, emSoft: 1.7, emW: 5.2, emStair: 1.5, emLamba: 9, shade: 4 };
 const PENC = [], LAMBA = [];
 // Döşenen her ışıklı parça kaynak listesine girer; sahnede görünen lamba ile ışığın kaynağı hep aynı yerdedir
 function lambaTopla(K, y = 0, m = null) {
@@ -117,18 +117,21 @@ function isikKaristir(dir, guc, renk) {
   GI.odalar.forEach((o, i) => { for (let f = 0; f < 6; f++) { const v = GI.isima[i * 6 + f].set(0, 0, 0); for (let g = 0; g < 4; g++) { const b = o.B[g][f], w = GI.w[g]; v.x += b[0] * w.x; v.y += b[1] * w.y; v.z += b[2] * w.z; } } }); dengele(); GI.gvYaz(); GI.ciz(GI.mC, GI.son);
 }
 // Odalar arası parlaklık farkı sıkıştırılır: karanlık odadan bakınca lambalı banyo patlamaz, aydınlık salondan bakınca hol kararmaz
-const odaIsik = o => { let s = 0; for (let g = 0; g < 4; g++) { const w = GI.w[g], m = o.m[g]; s += .3 * m[0] * w.x + .6 * m[1] * w.y + .1 * m[2] * w.z; } return Math.max(s, .004); };
+const odaIsik = (o, W = GI.w) => { let s = 0; for (let g = 0; g < 4; g++) { const w = W[g], m = o.m[g]; s += .3 * m[0] * w.x + .6 * m[1] * w.y + .1 * m[2] * w.z; } return Math.max(s, .004); };
 function dengele() { const sa = odaIsik(GI.odalar.find(o => o.ad === 'salon')); for (const o of GI.odalar) { const b = /banyo|wc/.test(o.ad); o.denge = clamp(Math.pow(sa / odaIsik(o), b ? .92 : .72) * (b ? .92 : 1), .06, 6); } }
 // Göz gibi uyum: odanın ortalama aydınlığına göre pozlama; gece biraz karanlık kalır
 function pozHedef() {
   let r = A.mode === 'walk' ? (A.room ?? 'salon') : 'salon'; const dsr = A.mode === 'site' || r === 'bahce'; if (r === 'mutfak' || r === 'yemek' || dsr) r = 'salon'; const o = GI.odalar.find(q => q.ad === r); if (!o) return 1;
-  return STIL.poz / Math.pow(odaIsik(o) * (o.denge ?? 1), STIL.uyum) * lerp(1, STIL.geceK, A.gece ?? 0) * (dsr ? lerp(.62, 1.05, A.gece ?? 0) : 1);
+  // İçerisi bilerek loş: göz, loşlaştırılmamış gün ışığına göre ayarlanır, böylece bahçeden içeri girince ev birden parlamaz
+  const sa = GI.odalar.find(q => q.ad === 'salon'), g = A.gece ?? 0, e = odaIsik(sa, GI.wr) * odaIsik(o) * (o.denge ?? 1) / odaIsik(sa);
+  return STIL.poz / Math.pow(e, STIL.uyum) * lerp(1, STIL.geceK, g) * (dsr ? lerp(.62, 1.05, g) : A.mode === 'doll' ? lerp(1.1, 1, g) : lerp(/banyo|wc|hol|camasir/.test(r) ? .86 : .67, .68, g));
 }
 function pozUygula(dt) {
   const h = pozHedef(), l = Math.log(h), e = A.pozL ?? l; A.pozL = dt === undefined || Math.abs(l - e) < .002 ? l : e + (l - e) * (1 - Math.exp(-dt * 2.6)); if (A.pozL !== e) A.dirty = Math.max(A.dirty, 3);
-  const p = Math.exp(A.pozL); A.R.toneMappingExposure = p; const ds = A.mode === 'site' || A.mode === 'walk' && A.room === 'bahce' ? 1 : 0; A.dsL = dt === undefined ? ds : (A.dsL ?? ds) + (ds - (A.dsL ?? ds)) * (1 - Math.exp(-dt * 2.6)); EV.dis = lerp(1.45, 1.12, A.dsL) * Math.pow(1.0 / p, .92); SKYU.kz.value = EV.dis; EV.ek = Math.pow(1.5 / p, .8); EV.icp = lerp(1, .30, A.dsL * (1 - (A.gece ?? 0))); /* gündüz dışarıdan bakınca içerisi loş görünür */ A.set.M.sheer.emissiveIntensity = (A.tulE ?? .15) * lerp(1, .22, A.dsL * (1 - (A.gece ?? 0))); siteIsik();
+  const p = Math.exp(A.pozL); A.R.toneMappingExposure = p; const ds = A.mode === 'site' || A.mode === 'walk' && A.room === 'bahce' ? 1 : 0; A.dsL = dt === undefined ? ds : (A.dsL ?? ds) + (ds - (A.dsL ?? ds)) * (1 - Math.exp(-dt * 2.6)); EV.dis = lerp(1.45, 1.12, A.dsL) * Math.pow(1.0 / p, .92); SKYU.kz.value = EV.dis; EV.ek = Math.pow(1.5 / p, .8); EV.icp = lerp(A.mode === 'doll' ? lerp(3, 1, A.gece ?? 0) : 1, .9, A.dsL * (1 - (A.gece ?? 0))); /* dışarıdan da içeriden de aynı loşluk */ A.set.M.sheer.emissiveIntensity = (A.tulE ?? .15) * lerp(1, .22, A.dsL * (1 - (A.gece ?? 0))); siteIsik();
 }
 
 // Işık dokusu boşaldıysa (telefon uygulamayı arka plana alıp belleği boşaltınca olabilir) yeniden üretilir
 function isikDolu() { if (!GI.son) return true; const b = new Uint16Array(4 * 16), x = Math.floor(GIT.x / 2), R = A.R; try { let t = 0; for (const [i, j] of [[x, 40], [60, 37], [x, GIT.y - 40]]) { R.readRenderTargetPixels(GI.son, i - 2, j - 2, 4, 4, b); for (let k = 0; k < 64; k++) if (k % 4 < 3) t += b[k] & 0x7fff; } return t > 0; } catch { return true; } }
-function isikOnar() { if (!A.ready || A.kayip) return; if (!isikDolu()) { GI.yeniden(); applyTime(true); A.yeniYans = true; pozSifir(); } A.dirty = Math.max(A.dirty, 12); }
+const dokuDolu = () => { try { const b = new Uint8Array(64); let t = 0; for (const q of NORM.L.slice(0, 4)) { A.R.readRenderTargetPixels(q[2], 4, 4, 4, 4, b); t += b[2] + b[6]; } return t > 0; } catch { return true; } };
+async function isikOnar() { if (!A.ready || A.kayip || A.onarim) return; if (!dokuDolu()) { A.onarim = true; try { await dokuYenile(); NORM.yeniden(); A.agacCek?.(); GI.yeniden(); A.shT = null; applyTime(true); A.yeniYans = true; pozSifir(); } finally { A.onarim = false; } } if (!isikDolu()) { GI.yeniden(); applyTime(true); A.yeniYans = true; pozSifir(); } A.dirty = Math.max(A.dirty, 12); }

@@ -132,7 +132,7 @@ class Kit {
       const mat = M[role]; if (!mat) { console.warn('Malzeme yok:', role); continue; }
       const me = new THREE.Mesh(BGU.mergeGeometries(list), mat); list.forEach(g => g.dispose());
       const tr = mat.transparent; me.castShadow = !tr && !mat.userData.noCast; me.receiveShadow = role !== 'blob'; me.userData.noAO = tr || mat.userData.noAO; me.matrixAutoUpdate = false;
-      if (role === 'blob') me.renderOrder = -1; if (keepRole) me.userData.role = role; grp.add(me);
+      if (role === 'blob') me.renderOrder = -1; if (keepRole) me.userData.role = role; if (/^(leafA|leafB|dry|bark)$/.test(role)) me.userData.noAO = true; /* ince yaprak duvara dumanlı leke düşürmez */ grp.add(me);
     }
     for (const { k, m, ust } of this.reps.values()) { const g = k.build(M, { keepRole }), al = []; g.traverse(o => { if (o.isMesh) al.push(o); }); for (const o of al) { const q = new THREE.InstancedMesh(o.geometry, o.material, m.length); m.forEach((x, i) => q.setMatrixAt(i, x)); q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; Object.assign(q.userData, o.userData); q.matrixAutoUpdate = false; q.computeBoundingSphere(); (ust ? root.userData.ceil : root).add(q); } }
     this.reps.clear(); this.main.clear(); this.ceil.clear(); return root;

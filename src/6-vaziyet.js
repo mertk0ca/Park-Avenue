@@ -53,7 +53,7 @@ function dikilir(t, u, v) {
 const E_PX = [185, 388, 418, 1165], B_PX = [400, 1675, 125, 312];
 
 function vaziyetBoya(kucuk) { // zemin rengi: bütün siteyi tek dokuya çizer
-  const w = kucuk ? 1280 : 2048, h = Math.round(w * BOY.h / BOY.w), k = w / BOY.w, r = rng(31), c = mkCanvas(w, h), g = c.getContext('2d');
+  const w = kucuk ? 1280 : 2048, h = Math.round(w * BOY.h / BOY.w), k = w / BOY.w, r = rng(31), c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
   g.setTransform(k, 0, 0, k, -BOY.u * k, -BOY.v * k); g.lineJoin = g.lineCap = 'round';
   const yol = (p, kapa) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); if (kapa) g.closePath(); }, cizgi = (p, en, renk) => { yol(p); g.lineWidth = en; g.strokeStyle = renk; g.stroke(); }, dolu = (p, renk) => { yol(p, true); g.fillStyle = renk; g.fill(); }, daire = (u, v, R, renk) => { g.beginPath(); g.arc(u, v, R, 0, 7); g.fillStyle = renk; g.fill(); }, halka = (u, v, R, en, renk) => { g.beginPath(); g.arc(u, v, R, 0, 7); g.lineWidth = en; g.strokeStyle = renk; g.stroke(); };
   const benek = (n, u0, u1, v0, v1, R, renk, sart) => { for (let i = 0; i < n; i++) { const u = lerp(u0, u1, r()), v = lerp(v0, v1, r()); if (sart && !sart(u, v)) continue; g.globalAlpha = .07 + r() * .16; g.beginPath(); g.ellipse(u, v, R * (.4 + r()), R * (.3 + r() * .6), r() * 3, 0, 7); g.fillStyle = renk[Math.floor(r() * renk.length)]; g.fill(); } g.globalAlpha = 1; };
@@ -68,7 +68,7 @@ function vaziyetBoya(kucuk) { // zemin rengi: bütün siteyi tek dokuya çizer
   return canvasToTex(c);
 }
 function geceHaritasi(kucuk) { // gece zemine ve bitkilere vuran aydınlatma
-  const w = kucuk ? 640 : 1024, h = Math.round(w * BOY.h / BOY.w), k = w / BOY.w, c = mkCanvas(w, h), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.setTransform(k, 0, 0, k, -BOY.u * k, -BOY.v * k); g.globalCompositeOperation = 'lighter';
+  const w = kucuk ? 640 : 1024, h = Math.round(w * BOY.h / BOY.w), k = w / BOY.w, c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.setTransform(k, 0, 0, k, -BOY.u * k, -BOY.v * k); g.globalCompositeOperation = 'lighter';
   const isik = (u, v, R, [r, b, m], a = 1) => { const q = g.createRadialGradient(u, v, 0, u, v, R), s = o => `rgba(${r},${b},${m},${o * a})`; q.addColorStop(0, s(1)); q.addColorStop(.25, s(.55)); q.addColorStop(.6, s(.14)); q.addColorStop(1, s(0)); g.fillStyle = q; g.fillRect(u - R, v - R, 2 * R, 2 * R); }, W_ = [255, 186, 122], L_ = [255, 205, 158], S_ = [60, 190, 225];
   g.fillStyle = 'rgba(255,184,130,.12)'; g.beginPath(); PLATO.forEach(q => g.lineTo(q[0], q[1])); g.fill(); g.beginPath(); g.arc(900, 760, 250, 0, 7); g.rect(1050, 590, 720, 400); g.fill();
   for (let v = 430; v < 1150; v += 42) isik(428, v, 70, W_, .55);
