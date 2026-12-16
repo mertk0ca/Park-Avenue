@@ -32,7 +32,7 @@ const SES = {
     this.calan = true; clearTimeout(this.dur); this.ctx.resume(); if (this.sonra < this.ctx.currentTime) this.sonra = this.ctx.currentTime + .1; clearInterval(this.z); const p = () => { while (this.sonra < this.ctx.currentTime + 2.5) { this.cal(this.sonra, this.bar++); this.sonra += AKOR_SN; } }; p(); this.z = setInterval(p, 700); this.seviye();
   },
   bitir(sn = 3) { if (!this.calan) return; this.calan = false; this.seviye(sn / 3); clearInterval(this.z); this.dur = setTimeout(() => this.ctx.suspend(), sn * 1000 + 400); },
-  seviye(k = .6) { if (this.ctx) { const g = this.ana.gain; g.cancelScheduledValues(this.ctx.currentTime); g.setTargetAtTime(this.calan && this.acik ? .8 : 0, this.ctx.currentTime, k); } document.querySelectorAll('[data-ses]').forEach(b => { b.setAttribute('aria-pressed', this.acik); b.title = this.acik ? 'Müziği kapat (M)' : 'Müziği aç (M)'; b.querySelector('span').textContent = this.acik ? 'Müzik açık' : 'Müzik kapalı'; }); },
+  seviye(k = .6) { if (this.ctx) { const g = this.ana.gain; g.cancelScheduledValues(this.ctx.currentTime); g.setTargetAtTime(this.calan && this.acik ? .8 : 0, this.ctx.currentTime, k); } document.querySelectorAll('[data-ses]').forEach(b => { b.setAttribute('aria-pressed', this.acik); b.title = this.acik ? 'Müziği kapat (M)' : 'Müziği aç (M)'; (b.querySelector('.uzun') ?? b.querySelector('span')).textContent = this.acik ? 'Müzik açık' : 'Müzik kapalı'; }); },
   degistir() { this.acik = !this.acik; if (this.acik && A.tour) this.baslat(); this.seviye(.15); },
 };
 document.addEventListener('visibilitychange', () => { if (SES.ctx && SES.calan) document.hidden ? SES.ctx.suspend() : SES.ctx.resume(); });

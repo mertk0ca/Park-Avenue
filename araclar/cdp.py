@@ -1,5 +1,6 @@
 import subprocess,os,time,json,urllib.request,base64,socket,struct,random,shutil
-KOK=r'C:\Users\Casper\AppData\Local\Temp\claude\s\735268088556\scratchpad'
+import tempfile
+KOK=os.path.join(tempfile.gettempdir(),'park-avenue-arac'); os.makedirs(KOK,exist_ok=True)
 class Ed:
     def __init__(s,w=1440,h=860,on=None,url='file:///D:/Mert%20Claude/park-avenue-3d/park-avenue-tur.html#hata=1',mobil=False,bekle=True):
         e=next(p for p in [r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Microsoft\Edge\Application\msedge.exe'] if os.path.exists(p))

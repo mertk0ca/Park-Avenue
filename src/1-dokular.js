@@ -33,17 +33,17 @@ function canvasToTex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = T
 
 // Dokular WebP olarak gömülüdür: renk (c), yükseklik (h, normal haritası ekran kartında türetilir), pürüzlülük (r)
 const webpBit = async s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return createImageBitmap(new Blob([u], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }); };
-const NORM = { cep: new Map() };
-function normalUret(bm, d) { // yükseklikten normal: WebGL tarafında tek geçiş, mipmap'li
+const NORM = { cep: new Map(), L: [], yeniden() { const L = this.L; this.L = []; for (const [bm, d, rt] of L) normalUret(bm, d, rt); } }; // L: bellek kaybında yeniden çizilecekler
+function normalUret(bm, d, eski = null) { // yükseklikten normal: WebGL tarafında tek geçiş, mipmap'li
   const R = A.R, t = new THREE.Texture(bm); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
   NORM.m ??= new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: 'uniform sampler2D t; uniform float b; float H( ivec2 p ) { ivec2 s = textureSize( t, 0 ); return texelFetch( t, ( p + s ) % s, 0 ).r; } void main() { ivec2 p = ivec2( gl_FragCoord.xy ); vec3 n = normalize( vec3( ( H( p - ivec2( 1, 0 ) ) - H( p + ivec2( 1, 0 ) ) ) * b, ( H( p - ivec2( 0, 1 ) ) - H( p + ivec2( 0, 1 ) ) ) * b, 1. ) ); gl_FragColor = vec4( n * .5 + .5, 1. ); }' });
   NORM.q ??= (() => { const s = new THREE.Scene(), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), NORM.m); o.frustumCulled = false; s.add(o); return s; })();
-  const rt = new THREE.WebGLRenderTarget(bm.width, bm.height, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: MAXA, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), e = R.getRenderTarget();
-  NORM.m.uniforms.t.value = t; NORM.m.uniforms.b.value = d.b; R.setRenderTarget(rt); R.render(NORM.q, NORM.c ??= new THREE.Camera()); R.setRenderTarget(e); t.dispose(); return rt.texture;
+  const rt = eski ?? new THREE.WebGLRenderTarget(bm.width, bm.height, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: MAXA, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), e = R.getRenderTarget();
+  NORM.m.uniforms.t.value = t; NORM.m.uniforms.b.value = bm.kucuk ? d.b / 2 : d.b; R.setRenderTarget(rt); R.render(NORM.q, NORM.c ??= new THREE.Camera()); R.setRenderTarget(e); t.dispose(); NORM.L.push([bm, d, rt]); return rt.texture;
 }
 async function JOBS(k, ...a) {
   const ad = JSON.stringify([k, ...a]), d = DOKU[ad]; if (!d) { console.error('Doku yok:', ad); return {}; }
-  const [c, h, r] = await Promise.all([d.c, d.h, d.r].map(s => s ? webpBit(s) : null)), o = {}, kur = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA; if (d.s) t.repeat.set(1 / d.s[0], 1 / d.s[1]); if (d.rot) t.rotation = d.rot; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, dk = b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; return t; };
+  const kck = TELEFON(), [c, h, r] = await Promise.all([d.c, d.h, d.r].map(async s => { if (!s) return null; const b = await webpBit(s); if (!kck || b.width <= 512) return b; const q = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); q.kucuk = 1; return q; /* telefonda doku belleği dörtte birine iner */ })), o = {}, kur = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXA; if (d.s) t.repeat.set(1 / d.s[0], 1 / d.s[1]); if (d.rot) t.rotation = d.rot; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, dk = b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; return t; };
   if (d.tek) { const t = dk(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXA; return t; }
   if (c) o.map = kur(dk(c), true); if (r) o.roughnessMap = kur(dk(r)); if (h) o.normalMap = kur(normalUret(h, d)); return o;
 }

@@ -4,7 +4,7 @@ const ROTA = [
   [8.2, 1.6, 6.6, 10.7, 1.05, 3.4, ['salon', 6, 'Salon ve Mutfak', '60,00 m²', 'Bahçeye bakan üç pencereli, mutfakla birleşen yaşam alanı', .12]],
   [8.46, 1.6, 7.5, 8.6, 1.4, 12], [8.48, 1.6, 8.5, 9.2, 1.3, 14], [9.0, 1.6, 11.0, 10.4, 1.3, 16], [10.9, 1.6, 13.0, 7.0, 1.7, 7.6, ['bahce', 6.5, 'Bahçe', 'Salona açılır', 'Ahşap terası, yemek masası ve oturma köşesiyle eve özel bahçe', .12]],
   [8.7, 1.6, 10.8, 8.5, 1.5, 4], [8.48, 1.6, 8.2, 9.4, 1.2, 3.4],
-  [8.1, 1.6, 5.1, 11.6, 1.0, 4.4], [8.0, 1.6, 3.5, 12.4, 1.0, 5.5, ['salon', 5, 'Oturma alanı', '60,00 m² salonda', 'Mermer televizyon duvarı ve gizli aydınlatmalı asma tavan', .14]],
+  [8.1, 1.6, 5.1, 11.6, 1.0, 4.4], [8.0, 1.6, 3.5, 12.4, 1.0, 5.5, ['salon', 5, 'Oturma alanı', '60,00 m² salonda', 'Füme meşe televizyon duvarı, gizli ışıklı kavisli tavan', .14]],
   [8.25, 1.6, 4.4, 7.0, .9, 6.4, ['yemek', 5, 'Yemek alanı', '60,00 m² salonda', 'Mutfakla pencere arasında altı kişilik masa', .12]],
   [6.85, 1.6, 4.62, 4.3, 1.0, 6.0], [5.75, 1.6, 4.95, 3.9, 1.15, 6.25, ['mutfak', 5.5, 'Mutfak', '60,00 m² salonda', 'L tezgâh, ankastre cihazlar ve tavana kadar dolap', .16]],
   [6.45, 1.6, 4.72, 6.2, 1.3, 3.1], [6.7, 1.6, 3.3, 4.8, 1.3, 2.6], [4.95, 1.6, 2.95, 4.6, 1.2, 1], [4.78, 1.6, 2.12, 4.45, 1.1, .5, ['wc', 4.5, 'Misafir WC', '5,00 m²', 'Girişe yakın, yatak odalarından bağımsız', -.08]],
@@ -13,10 +13,10 @@ const ROTA = [
   [2.9, 1.6, 3.1, 4.5, 1.35, 3.1], [4.5, 1.6, 3.1, 9, 1.3, 3.2], [7.6, 1.6, 2.75, 11.6, 1.5, 2.1], [10.05, 1.6, 2.12, 12.3, 1.75, 2.0], [11.0, 1.93, 2.12, 12.8, 2.5, 1.75], [11.95, 2.55, 2.08, 12.7, 3.3, .9], [12.5, 3.12, 1.5, 11.6, 3.85, .6], [12.1, 3.75, .95, 10.2, 4.3, 1.1], [11.3, 4.36, .94, 9.4, 4.3, 1.4],
   [10.7, 4.6, 1.3, 8.9, 4.1, 1.05, ['camasir', 4.5, 'Çamaşır Odası', '3,00 m²', 'Üst katta, makineler için ayrılmış kapaklı bölüm', 0]],
   [10.0, 4.6, 2.82, 5.5, 4.2, 2.95, ['hol', 4.5, 'Hol', '12,00 m²', 'Üst kattaki dört yatak odasını ve banyoyu bağlar', -.06]],
-  [10.7, 4.6, 3.15, 11.3, 4.0, 6], [10.72, 4.6, 4.2, 12.1, 3.85, 5.9, ['oda9', 5, 'Yatak Odası 5', '13,00 m²', 'Duvar içine yerleşen kitaplık nişi ve çalışma köşesi', -.16]],
+  [10.7, 4.6, 3.15, 11.3, 4.0, 6], [10.72, 4.6, 4.2, 12.1, 3.85, 5.9, ['oda9', 5, 'Yatak Odası 5', '13,00 m²', 'Duvar içine yerleşen gardırop ve çalışma köşesi', -.16]],
   [10.6, 4.6, 2.98, 8, 4.25, 2.9], [7.65, 4.6, 2.9, 7.2, 4.15, .6], [7.3, 4.6, 1.78, 7.0, 4.1, .4, ['banyo10', 4.5, 'Banyo', '5,00 m²', 'Hole açılan, üst katın ortak banyosu', -.14]],
-  [7.6, 4.6, 2.95, 8.4, 4.0, 6], [7.62, 4.6, 4.15, 9.2, 3.85, 6, ['oda8', 5, 'Yatak Odası 4', '12,00 m²', 'Çocuk odası düzeni ve geniş bahçe penceresi', .14]],
-  [7.2, 4.6, 2.96, 5.8, 4.2, 4], [6.2, 4.6, 2.95, 5.4, 4.0, 6], [6.25, 4.6, 4.1, 4.6, 3.85, 6, ['oda7', 5, 'Yatak Odası 3', '13,00 m²', 'Duvar boyunca ışıklı kitaplık ve çalışma masası', -.16]],
+  [7.6, 4.6, 2.95, 8.4, 4.0, 6], [7.62, 4.6, 4.15, 9.2, 3.85, 6, ['oda8', 5, 'Yatak Odası 4', '12,00 m²', 'Çalışma odası olarak döşendi, geniş bahçe penceresiyle', .14]],
+  [7.2, 4.6, 2.96, 5.8, 4.2, 4], [6.2, 4.6, 2.95, 5.4, 4.0, 6], [6.25, 4.6, 4.1, 4.6, 3.85, 6, ['oda7', 5, 'Yatak Odası 3', '13,00 m²', 'Duvar boyunca gardırop ve çalışma masası', -.16]],
   [5.6, 4.6, 2.96, 3.2, 4.25, 2.95], [2.98, 4.6, 3.02, 1.35, 3.85, 5.8, ['oda5', 5.5, 'Yatak Odası 2', '22,00 m²', 'Giyinme bölümü ve özel banyosuyla evin en büyük yatak odası', .16]],
   [2.45, 4.6, 2.35, 4.2, 4.2, 1.2], [2.9, 4.6, 1.65, 4.8, 4.05, .85], [3.55, 4.6, 1.72, 4.9, 4.05, .85, ['banyo6', 4.5, 'Yatak Odası 2 Banyo', '5,00 m²', 'Bu odaya özel, duşlu banyo', -.1]],
   [2.6, 4.6, 1.75, 2.0, 4.15, 5], [2.5, 4.6, 3.7, 2.35, 4.2, 9],
@@ -91,7 +91,7 @@ function finalBaslat() {
 function stepFinal(dt) {
   const f = A.fin; f.t += dt; A.dirty = Math.max(A.dirty, 4);
   if (f.faz === 0) { const e = smooth(0, 2.2, f.t); A.pitch = lerp(f.pitch, -1.0, e); if (f.t > 2.2) { gecis(1.1); f.p0 = A.pos.clone(); f.l0 = A.pos.clone().add(V3(-Math.sin(A.yaw) * Math.cos(A.pitch), Math.sin(A.pitch), -Math.cos(A.yaw) * Math.cos(A.pitch)).multiplyScalar(1.9)); setMode('doll', true); A.floor = 2; A.ayr = 0; katDugme(); orbitKur(); f.faz = 1; f.t = 0; } return; }
-  if (f.faz === 1) { A.ayr = clamp((f.t - 5.2) / 4.2); if (f.t > 9.6) { f.faz = 2; kart(DURAKLAR.length); document.body.classList.add('bitti'); SES.bitir(9); hash(); f.t = 0; } return; }
+  if (f.faz === 1) { A.ayr = clamp((f.t - 5.2) / 4.2); if (f.t > 9.6) { f.faz = 2; kart(DURAKLAR.length); document.body.classList.add('bitti'); SES.bitir(9); f.t = 0; } return; }
   if (!A.suruk) A.orb.a += dt * .05 * Math.cos(f.t * .16);
 }
 // Yükseliş boyunca kamera konumu; u: 0 oda içi, 1 maket bakışı

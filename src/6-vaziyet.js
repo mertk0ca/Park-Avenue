@@ -25,14 +25,16 @@ const PATIKA = {
   mutfak: [[1010, 985], [1040, 900], [1110, 840], [1200, 822], [1250, 850], [1270, 920], [1310, 965]],
 };
 // Ateş çukuru havuza doğru yuvarlak bir yarımada yapar; yanında havuz barı durur (tanıtım görsellerindeki yerleşim)
-const ATES = [917.6, 913], ATESR = 56, BAR = [790, 922];
-const HAVUZSEKIL = (() => { const s = []; for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; let r = 137; const d = Math.abs(Math.atan2(Math.sin(a + 1.571), Math.cos(a + 1.571))); if (d < .5) r += 16 * Math.cos(d / .5 * 1.571); { const x = ATES[0] - HAVUZ[0], y = ATES[1] - HAVUZ[1] - 8, b = Math.cos(a) * x + Math.sin(a) * y, q = ATESR * ATESR - (x * x + y * y - b * b); if (b > 0 && q > 0) { const k = b - Math.sqrt(q), m = clamp(.5 + (r - k) / 16); r = lerp(r, k, m) - 8 * m * (1 - m); } } s.push([HAVUZ[0] + r * Math.cos(a), HAVUZ[1] + 8 + r * Math.sin(a)]); } return s; })();
+const ATES = [917.6, 913], ATESR = 56, BAR = [790, 922], JAKUZI = [[845, 662], [962, 655]], JAKR = 23; // jakuziler havuz kenarından suya taşan iki yuvarlak
+const HAVUZSEKIL = (() => { const s = []; for (let i = 0; i < 160; i++) { const a = i / 160 * 6.2832; let r = 137; const d = Math.abs(Math.atan2(Math.sin(a + 1.571), Math.cos(a + 1.571))); if (d < .5) r += 16 * Math.cos(d / .5 * 1.571); for (const [cu, cv, R] of [[...ATES, ATESR], ...JAKUZI.map(j => [...j, 30])]) { const x = cu - HAVUZ[0], y = cv - HAVUZ[1] - 8, b = Math.cos(a) * x + Math.sin(a) * y, q = R * R - (x * x + y * y - b * b); if (b > 0 && q > 0) { const k = b - Math.sqrt(q), m = clamp(.5 + (r - k) / 16); r = lerp(r, k, m) - 8 * m * (1 - m); } } s.push([HAVUZ[0] + r * Math.cos(a), HAVUZ[1] + 8 + r * Math.sin(a)]); } return s; })();
 const COCUKSEKIL = egri([[1120, 690], [1160, 680], [1195, 692], [1215, 655], [1250, 636], [1278, 655], [1268, 695], [1236, 722], [1222, 770], [1182, 796], [1140, 775], [1116, 735], [1120, 690]], 48).slice(0, -1), MINIK = Array.from({ length: 28 }, (_, i) => [1091 + 25 * Math.cos(i / 28 * 6.2832), 638 + 25 * Math.sin(i / 28 * 6.2832)]);
 // Merdivenler: üst ucu (u, v), en (m), basamak sayısı, alt kot
 const MERDIVEN = [[1395, 462, 3.2, 22, -4.1], [1048, 550, 2.6, 24, -4.4]];
 // Kapalı otopark rampası: gişenin yanından istinat duvarının altına iner (u0-u1 arası, v0'dan duvara; y: duvar dibindeki kot, L: tünel boyu)
 const RAMPA = { u0: 426, u1: 491, v0: 1188, v1: 1152, y: -3.35, L: 13, egim: .1 }, rampaKot = (u, v) => lerp(egim(u, RAMPA.v0) + .04, RAMPA.y, smooth(0, 1, (RAMPA.v0 - v) / (RAMPA.v0 - RAMPA.v1)));
 const CEVREPARK = { u: 1120, v: 1580, a: 230, b: 105 }; // yolun karşısındaki küçük park
+// Banklar: [u, v, açı, baktığı yön]; bitkiler, çitler ve çim bu yerleri boş bırakır
+let BNK_ = null; const BANKLAR = () => BNK_ ??= (() => { const B = [], koy = (u, v, x, y) => B.push([u, v, Math.atan2(y === undefined ? 0 : -y, x) + 0, x, y]); for (const [p, en, s] of [['ust', 21, 1], ['ust2', 21, -1], ['alt', 22, -1], ['dogu', 23, 1], ['dogu2', 21, 1]]) { const q = uzunlukta(PATIKA[p], 78); q.forEach(([u, v], i) => { if (!i || i === q.length - 1) return; const [x, y] = teget(q, i), U = u - y * en * s, V = v + x * en * s; if (merdivende(U, V, 10) || Object.entries(PATIKA).some(([k, o]) => k !== p && hatUzak(uzunlukta(o, 12), U, V) < PATIKA_EN[k] / 2 + 12)) return; koy(U, V, y * s, -x * s); }); } for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + .4; koy(592 + 77 * Math.cos(a), 535 + 75 * Math.sin(a), Math.cos(a), Math.sin(a)); } return B.map(b => [b[0], b[1], Math.atan2(-b[4], b[3]), b[3], b[4]]); })();
 const PATIKA_EN = { ust: 27, ust2: 26, halka: 20, alt: 30, dogu: 32, dogu2: 28, dogu3: 20, mutfak: 24 };
 const hatUzak = (p, u, v, kapali) => { let m = 1e9; for (let i = kapali ? 0 : 1; i < p.length; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy || 1)); m = Math.min(m, Math.hypot(u - a[0] - dx * t, v - a[1] - dy * t)); } return m; };
 const merdivende = (u, v, pay = 0) => MERDIVEN.some(([mu, mv, en, n]) => Math.abs(u - mu) < en / 2 / OL + 4 + pay && v > mv - 10 - pay && v < mv + n * .34 / OL + 12 + pay);
@@ -43,6 +45,7 @@ function dikilir(t, u, v) {
   if (u < -20 || u > 1900 || v < 20 || v > 1300) return true; const agac = t in TAC, p = agac ? TAC[t] : 2;
   if (u > 400 && u < 510 && v > 1150 && v < 1335) return false; // kapalı otopark girişinin önü açık kalır
   for (const s of [HAVUZSEKIL, COCUKSEKIL, MINIK]) if (inPoly(s, u, v) || hatUzak(s, u, v, true) < (t === 'palmiye' ? 25 : agac ? Math.max(p * .45, 6) : 3)) return false;
+  if (JAKUZI.some(q => Math.hypot(u - q[0], v - q[1]) < (agac ? 36 : 31))) return false; if (BANKLAR().some(q => Math.hypot(u - q[0], v - q[1]) < (agac ? 17 : 15) || Math.hypot(u - q[0] - q[3] * 13, v - q[1] - q[4] * 13) < 13)) return false;
   if (merdivende(u, v, agac ? 16 : 2)) return false; if (yolPay(u, v) < (agac ? p * .55 : 1.5)) return false;
   if (agac && t !== 'palmiye' && [DOGU, KUYRUK, ICKENAR].some(q => hatUzak(q, u, v) < p * .55)) return false;
   return true;

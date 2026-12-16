@@ -85,6 +85,17 @@ function texHerring(p, W = .09, n = 6, vary = .16) {
     return [a[0] * k * lerp(.45, 1, gap), a[1] * k * lerp(.42, 1, gap), a[2] * k * lerp(.4, 1, gap), a[3] * .35 + gap * 1.1, a[4]];
   }, { bump: 1.1, rot: Math.PI / 4 });
 }
+// Geniş tahta parke: şaşırtmalı derzli, hafif pahlı
+function texPlank(p, W = .19, n = 6, vary = .08) {
+  const c = woodPal(p), S = W * n, L = S * 2, g = .0012;
+  return bake(1024, 2048, S, L, (u, v) => {
+    const x = u * n, i = Math.floor(x), ac = (x - i) * W, kay = NT[(i * 911 + 3) & 65535] * .5 + (i % 2) * .5, y = md(v + kay, 1), al = y * L, r = NT[(i * 7919 + 77) & 65535], r2 = NT[(i * 104729 + 11) & 65535];
+    let a = woodAt(ac + r * 9, al + r2 * 20, c, r * 40); const k = 1 - vary + r2 * vary * 2, e = Math.min(ac, W - ac, al, L - al), gap = smooth(g, g * 2.8, e);
+    return [a[0] * k * lerp(.4, 1, gap), a[1] * k * lerp(.38, 1, gap), a[2] * k * lerp(.36, 1, gap), a[3] * .75 + gap * 1.5 + (NT[(i * 331 + 9) & 65535] - .5) * .12, lerp(.8, 1, gap) * (.86 + r2 * .14) * a[4] + .04];
+  }, { bump: 1.1 });
+}
+// Mala izli mikro beton sıva (gri tonlu)
+const texBeton = () => bake(1024, 1024, 2.6, 2.6, (u, v) => { const q = fbm(u * 5, v * 5, 5, 5, 4), n = fbm(u * 6 + q * 1.6, v * 9 + q * 1.2, 6, 9, 5), m = fbm(u * 24 + q * 3, v * 34, 24, 34, 3), f = noise(u * 420, v * 420, 420, 420); return G3(.86 + (n - .5) * .42 + (m - .5) * .10 + (f - .5) * .02, n * 1.1 + m * .6 + f * .12, 1); }, { bump: .9, rough: false });
 // Damarlı taş
 function stoneAt(u, v, c, o) {
   const P = 4, q = fbm(u * P, v * P, P, P, 4), w = fbm(u * P + 5.2 + q * 1.5, v * P + 1.3 + q * 1.5, P, P, 4);
@@ -156,6 +167,16 @@ const rugNoise = (g, w, h, amt = 22) => {
   g.putImageData(d, 0, 0);
 };
 const RUG = {
+  dokuma: (a, b) => canvasTex(768, 1024, (g, w, h) => { // ince yollu el dokuması
+    const A = hex(a), B = hex(b), d = g.createImageData(w, h);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const q = fbm(x / 120, y / 50, 64, 64, 3) - .5, s = .5 + .5 * Math.sin(y / 8 * 3.1416 + q * 1.2), il = .5 + .5 * Math.sin(x * .9 + (Math.floor(y / 8) % 2) * 3.1), m = mixc(B, A, clamp(s * .62 + il * .16 + q * .7 + .12)); d.data[i] = m[0]; d.data[i + 1] = m[1]; d.data[i + 2] = m[2]; d.data[i + 3] = 255; }
+    g.putImageData(d, 0, 0); rugNoise(g, w, h, 13);
+  }),
+  yay: (a, b) => canvasTex(768, 1024, (g, w, h) => { // oyma yay desenli halı
+    const A = hex(a), B = hex(b), d = g.createImageData(w, h), M = [[0, h, 1], [w, 0, 1]];
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { let t = 0, r = Math.hypot(x, y - h), q = Math.hypot(x - w, y); if (r < 560) t = Math.pow(.5 + .5 * Math.sin(r / 5.2), 3); else if (q < 420) t = Math.pow(.5 + .5 * Math.sin(q / 5.2), 3); else t = Math.pow(.5 + .5 * Math.sin(y / 5.2), 3) * .8; const m = mixc(A, B, t * .75 + (fbm(x / 200, y / 200, 64, 64, 3) - .5) * .25); d.data[i] = m[0]; d.data[i + 1] = m[1]; d.data[i + 2] = m[2]; d.data[i + 3] = 255; }
+    g.putImageData(d, 0, 0); rugNoise(g, w, h, 12);
+  }),
   abstract: (a, b, c) => canvasTex(768, 1024, (g, w, h) => {
     const A = hex(a), B = hex(b), C = hex(c), d = g.createImageData(w, h);
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
@@ -172,6 +193,10 @@ const RUG = {
 
 // --- Tablolar ---
 const ART = {
+  leke: (bg, cs, s) => canvasTex(512, 680, (g, w, h) => { // büyük, kıyısı pürüzlü mineral lekeler
+    const B = hex(bg), C = cs.map(hex), d = g.createImageData(w, h);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const u = x / w, v = y / h, n = fbm(u * 3 + s, v * 3, 64, 64, 6), k = fbm(u * 9 + s * 2, v * 9, 64, 64, 5); let m = mixc(B, mixc(B, C[2], .5), smooth(.35, .7, k)); m = mixc(m, C[1], smooth(.0, .015, n * .9 - .20 - Math.abs(v - .78) * .9 + u * .12)); m = mixc(m, C[0], smooth(.0, .012, n * 1.05 - .10 - Math.hypot(u - .72, (v - .22) * 1.1) * 1.05 + (k - .5) * .1)); const t = (k - .5) * 26 + (noise(x * .8, y * .8, 4096, 4096) - .5) * 8; d.data[i] = m[0] + t; d.data[i + 1] = m[1] + t; d.data[i + 2] = m[2] + t; d.data[i + 3] = 255; } g.putImageData(d, 0, 0);
+  }),
   ink: (bg, ink, ac, s) => canvasTex(512, 680, (g, w, h) => {
     const r = rng(s); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.lineCap = 'round';
     for (let k = 0; k < 4; k++) { const x = w * (.25 + r() * .5), y = h * (.2 + r() * .6), R = 60 + r() * 130, a0 = r() * 6; g.strokeStyle = k === 2 ? ac : ink; for (let i = 0; i < 70; i++) { g.globalAlpha = .12 + r() * .5; g.lineWidth = 1 + r() * 3; const q = R + (i - 35) * (k === 2 ? .7 : 1); g.beginPath(); g.ellipse(x, y, Math.abs(q), Math.abs(q * (.7 + r() * .03)), a0, a0, a0 + 2.5 + r() * 1.4); g.stroke(); } } g.globalAlpha = 1;
@@ -184,6 +209,6 @@ const ART = {
 
 const texGrass = () => bake(512, 512, 2.2, 2.2, (u, v) => { const n = fbm(u * 8, v * 8, 8, 8, 4), f = noise(u * 180, v * 90, 180, 90), c = mixc([74, 98, 44], [134, 156, 78], clamp(n * .7 + f * .45 - .1)); return [...c, f * 2, 1]; }, { bump: 1.2 });
 const texFoliage = () => bake(512, 512, 1.6, 1.6, (u, v) => { const [a, , id] = voro(u * 34, v * 34, 34), n = fbm(u * 6, v * 6, 6, 6, 3), c = mixc([52, 78, 36], [140, 168, 88], clamp(NT[id] * .6 + n * .6 - .2 - a * .25)); return [...c, (1 - a) * 4, 1]; }, { bump: 1.2 });
-const TEX = { wood: texWood, herring: texHerring, marble: texMarble, tile: texTile, linen: texLinen, boucle: texBoucle, velvet: texVelvet, leather: texLeather, knit: texKnit, plaster: texPlaster, leaf: texLeaf, grass: texGrass, foliage: texFoliage };
+const TEX = { wood: texWood, herring: texHerring, plank: texPlank, beton: texBeton, marble: texMarble, tile: texTile, linen: texLinen, boucle: texBoucle, velvet: texVelvet, leather: texLeather, knit: texKnit, plaster: texPlaster, leaf: texLeaf, grass: texGrass, foliage: texFoliage };
 for (const [k, f] of Object.entries(RUG)) TEX['rug.' + k] = f; for (const [k, f] of Object.entries(ART)) TEX['art.' + k] = f;
 globalThis.TEX = TEX; globalThis.URET = (k, a) => TEX[k](...a);

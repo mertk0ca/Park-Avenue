@@ -32,8 +32,9 @@ function softBox(w, h, d, r = .05, bulge = 0, wr = .003) {
   }
   return smoothGeo(g);
 }
+const yastikYer = (u, v, w, h) => [u * w / 2 * (1 - .05 * (1 - v * v)), v * h / 2 * (1 - .05 * (1 - u * u)) - Math.max(0, v) ** 3 * h * .06 * Math.exp(-u * u * 6)]; // kenar hafif içe, üst ortası çökük
 function pillowGeo(w, h, t) {
-  const mk = s => { const g = new THREE.PlaneGeometry(2, 2, 14, 14), p = g.attributes.position, o = uvSeed % 50; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getY(i), e = Math.pow(Math.max(0, (1 - u * u) * (1 - v * v)), .42), n = (fbm(u * 3 + o, v * 3 + s * 5, 99, 99, 3) - .5) * .16; p.setXYZ(i, u * w / 2 * (1 - .075 * (1 - v * v)), v * h / 2 * (1 - .075 * (1 - u * u)), s * t / 2 * e * (1 + n)); } if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } } return g; };
+  const mk = s => { const g = new THREE.PlaneGeometry(2, 2, 14, 14), p = g.attributes.position, o = uvSeed % 50; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getY(i), [X, Y] = yastikYer(u, v, w, h), e = Math.pow(Math.max(0, (1 - u * u) * (1 - v * v)), .36), n = (fbm(u * 3 + o, v * 3 + s * 5, 99, 99, 3) - .5) * .16; p.setXYZ(i, X, Y, s * t / 2 * e * (1 + n) * (1 - .16 * Math.exp(-u * u * 9) * Math.max(0, v))); } if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } } return g; };
   return smoothGeo(BGU.mergeGeometries([mk(1), mk(-1)]));
 }
 // Yatak / masa üstü örtü: x yanlardan, +z ayak ucundan sarkar, -z sarkmaz
@@ -91,7 +92,7 @@ function pahKutu(w, h, d, r) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
 }
 const YOK = new Set(['glow', 'glowH', 'blob']); // ışık lekesi taklitleri: gerçek ışık hesabı var, çizilmez
-const ISIKLI = new Set(['emSpot', 'emStrip', 'emSoft', 'emW', 'emStair', 'shade']);
+const ISIKLI = new Set(['emSpot', 'emStrip', 'emSoft', 'emW', 'emStair', 'emLamba', 'shade']);
 
 class Kit {
   constructor() { this.main = new Map(); this.ceil = new Map(); this.cur = this.main; this.m = new THREE.Matrix4(); this.r = rng(99); this.mirrors = []; this.reps = new Map(); this.lam = []; this.kove = null; this.kut = null; this.kutle = []; }

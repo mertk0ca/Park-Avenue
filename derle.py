@@ -6,7 +6,7 @@ from pathlib import Path
 kok = Path(__file__).parent; src = kok / "src"
 oku = lambda ad: (src / ad).read_text(encoding="utf8")
 kod = "\n".join(p.read_text(encoding="utf8") for p in sorted(src.glob("[0-9]-*.js")))
-veri = "const DOKU = " + oku("doku.json") + ";"
+veri = "const DOKU = " + oku("doku.json") + ";\nconst CEVRE = " + oku("cevre.json") + ";"
 html = oku("sablon.html").replace("/*__VERI__*/", veri).replace("/*__KOD__*/", kod)
 if (src / "kapak.json").exists():
     for k, v in json.loads(oku("kapak.json")).items(): html = html.replace("/*__" + k + "__*/", v)

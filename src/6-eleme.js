@@ -1,0 +1,20 @@
+// ---------- Örtülü nesneleri eleme: içerideyken dış dünya yalnızca pencere açıklıklarından görünen kadar çizilir ----------
+const ELE = { L: null, f: new THREE.Frustum(), m: new THREE.Matrix4(), c: new THREE.Matrix4(), v: new THREE.Vector4(), s: new THREE.Sphere() };
+// Büyük tek parça yüzeyleri karelere böler: köşe verisi ortak kalır, kadraj dışındaki kareler hiç çizilmez. uz: bu uzaklıktan sonrası görünmez
+function parcala(S, q, boy, uz = 0) {
+  const g = q.geometry, p = g.attributes.position, ix = g.index?.array, n = ix ? ix.length : p.count, K = new Map(); for (let i = 0; i < n; i += 3) { const a = ix ? ix[i] : i, b = ix ? ix[i + 1] : i + 1, c = ix ? ix[i + 2] : i + 2, x = (p.getX(a) + p.getX(b) + p.getX(c)) / 3, z = (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3, k = Math.floor(x / boy) + ':' + Math.floor(z / boy); (K.get(k) ?? K.set(k, []).get(k)).push(a, b, c); }
+  S.remove(q); for (const D of K.values()) { const o = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) o.setAttribute(k, v); o.setIndex(p.count > 65535 ? new THREE.Uint32BufferAttribute(D, 1) : new THREE.Uint16BufferAttribute(D, 1)); const b = new THREE.Box3(), v = V3(); for (const i of D) b.expandByPoint(v.fromBufferAttribute(p, i)); o.boundingBox = b; o.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(o, q.material); m.name = q.name; m.receiveShadow = q.receiveShadow; m.matrixAutoUpdate = false; m.renderOrder = q.renderOrder; m.userData = { ...q.userData, uz }; S.add(m); }
+}
+// Görünen pencerelerin ekranda kapladığı dikdörtgen, kameranın görüş piramidini o açıklığa daraltır
+function pencereKadraj(c) {
+  let x0 = 1, x1 = -1, y0 = 1, y1 = -1; const u = c.position.y > 3.6, v = ELE.v; for (const k of PK) { if (!(k.min.y > 3 || !u) || !gF.intersectsBox(k)) continue;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? k.min.x : k.max.x, i & 2 ? k.min.y : k.max.y, i & 4 ? k.min.z : k.max.z, 1).applyMatrix4(gM); if (v.w < .1) return null; const x = v.x / v.w, y = v.y / v.w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  x0 = Math.max(-1, x0 - .01); x1 = Math.min(1, x1 + .01); y0 = Math.max(-1, y0 - .01); y1 = Math.min(1, y1 + .01); if (x1 - x0 < .004 || y1 - y0 < .004) return null; const a = x1 - x0, b = y1 - y0; return ELE.c.set(2 / a, 0, 0, -(x1 + x0) / a, 0, 2 / b, 0, -(y1 + y0) / b, 0, 0, 1, 0, 0, 0, 0, 1);
+}
+function eleme() {
+  const c = A.cam; A.portal = null; if (!A.site.visible) return; ELE.L ??= (() => { const L = []; for (const g of [A.site, A.bahce]) g.traverse(o => { if (o.isMesh && o.frustumCulled && !o.userData.canli) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = (o.isInstancedMesh ? (o.boundingSphere ?? (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere).clone(); o.updateWorldMatrix(true, false); s.applyMatrix4(o.matrixWorld); o.userData.kure = s; L.push(o); } }); return L; })();
+  c.updateMatrixWorld(); gF.setFromProjectionMatrix(gM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const ic = A.mode === 'walk' && A.room !== 'bahce' && !A.ucus?.bas && c.position.z < 7.6;
+  if (ic && PK.length && !A.set.mir.some(m => m.r.visible && gF.intersectsObject(m.r))) A.portal = pencereKadraj(c); /* aynada dışarısı da görünür: ayna kadrajdayken daraltılmaz */
+  const F = A.portal ? ELE.f.setFromProjectionMatrix(ELE.m.copy(gM).premultiply(A.portal)) : gF; const tf = Math.tan(c.fov * PI / 360), kk = .0013 * (.5 + .5 * (A.lodK ?? 1)), sn = UZAKU.sinir.value; for (const o of ELE.L) { let g = true; const ks = o.userData.kure, ku = Math.max(.1, ks.center.distanceTo(c.position)); if (ks.radius / (ku * tf) < kk || o.userData.sn && ku - ks.radius > sn) g = false; else if (o.userData.uz) { const s = o.geometry.boundingSphere; g = s.center.distanceTo(c.position) - s.radius < o.userData.uz; } if (g && A.portal) g = F.intersectsObject(o); o.layers.mask = g ? 1 : 0; }
+}
+const elemeKapat = () => { ELE.L?.forEach(o => { o.layers.mask = 1; }); A.portal = null; }; // gölge haritası çizilirken herkes sahnededir

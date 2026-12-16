@@ -4,10 +4,10 @@ from pathlib import Path
 from PIL import Image
 from cdp import *
 K = Path(__file__).parent; D = K.parent / 'src'; st = (D / '5-stiller.js').read_text(encoding='utf8')
-(Path(S) / 'doku.html').write_text('<!DOCTYPE html><meta charset=utf8><script>const THREE={};</script><script>window.onload=0;' + (K / 'dokular.js').read_text(encoding='utf8').replace("const WORK = typeof document === 'undefined';", 'const WORK = true;') + '</script>', encoding='utf8')
-e = Ed(400, 300, url='file:///' + S.replace('\\', '/') + '/doku.html', bekle=False); time.sleep(2)
+(Path(KOK) / 'doku.html').write_text('<!DOCTYPE html><meta charset=utf8><script>const THREE={};</script><script>window.onload=0;' + (K / 'dokular.js').read_text(encoding='utf8').replace("const WORK = typeof document === 'undefined';", 'const WORK = true;') + '</script>', encoding='utf8')
+e = Ed(400, 300, url='file:///' + KOK.replace('\\', '/') + '/doku.html', bekle=False); time.sleep(2)
 al = lambda a, b: st[st.index(a):st.index(b, st.index(a))]
-isler = e.js('(()=>{' + al('const PAL', 'const RUGS') + al('const RUGS', 'async function') + "const SHARED=['linen','boucle','velvet','leather','knit','plaster','leaf'];const L=SHARED.map(k=>[k]);const JOBS=(...a)=>{L.push(a)};const P=PAL;[" + al("JOBS('wood', P.ceviz)", ']; all.forEach') + "];JOBS('grass');JOBS('wood', ['#b39a7c', '#92795d', '#63503c']);return JSON.stringify(L)})()")
+isler = e.js('(()=>{' + al('const PAL', 'const RUGS') + al('const RUGS', 'async function') + "const SHARED=['linen','boucle','velvet','leather','knit','plaster','leaf','beton'];const L=SHARED.map(k=>[k]);const JOBS=(...a)=>{L.push(a)};const P=PAL;[" + al("JOBS('wood', P.ceviz)", ']; all.forEach') + "];JOBS('grass');JOBS('wood', ['#b39a7c', '#92795d', '#63503c']);return JSON.stringify(L)})()")
 isler = json.loads(isler); out = {}; top = 0
 def webp(a, q): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', quality=q, method=6); return b.getvalue()
 def al_(ad):
