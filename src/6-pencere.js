@@ -65,7 +65,7 @@ function pencereMalzeme() {
         vec2 ke = vec2( W, H ) * .5 - abs( vPs ); float cr = min( ke.x, ke.y ) - .055; if ( W > 1.3 ) cr = min( cr, abs( vPs.x ) - .035 ); if ( vW.y > .5 && !kul ) cr = min( cr, abs( vPs.y + H * .16 ) - .025 ); float cf = 1. - smoothstep( -ay * .6, ay * .6, cr ); camK = 1. - cf;
         odaR *= ( 1. - pk ) * camK; odaG *= ( 1. - pk ) * camK; perR = per * pk * camK; diffuseColor.rgb = mix( per * pk * .62, vec3( .030, .026, .023 ), cf ); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( .6, roughnessFactor, camK );')
-      .replace('#include <emissivemap_fragment>', `{ float yan = smoothstep( vW.z, vW.z + .07, ev.lamp ); totalEmissiveRadiance += ( odaR * ev.outC * .21 * pk + ( odaG * 1.25 + perR * .62 ) * mix( vec3( 1., .62, .30 ), vec3( 1., .78, .54 ), vW.w ) * ( .55 + .9 * vW.w ) * yan ) * ev.dis; }`);
+      .replace('#include <emissivemap_fragment>', `{ float yan = smoothstep( vW.z, vW.z + .07, ev.lamp ); totalEmissiveRadiance += ( odaR * ev.outC * .21 * pk + ( odaG * 1.25 + perR * .62 ) * mix( vec3( 1., .62, .30 ), vec3( 1., .78, .54 ), vW.w ) * ( .95 + 1.25 * vW.w ) * yan ) * ev.dis; }`);
   }; return m;
 }
 // Gerçek doğrama: kasa, kayıt ve denizlikler tek kutunun kopyalarıdır; uzakta çizilmez, yerini camdaki çizgi alır

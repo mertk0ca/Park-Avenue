@@ -32,12 +32,20 @@ float evYon( vec3 b, vec3 n ) { float r = min( length( b ), .95 ); if ( r < 1e-4
 float evHep( vec3 p ) { return p.y < 2.9 ? step( p.z, 2.46 ) * step( p.x, 5.45 ) : step( p.z, 3.66 ) * step( 3.1, p.x ) * ( 1.0 - step( 11.33, p.x ) * step( 2.75, p.z ) ); }
 // Dış mekân: gökyüzü rengi, gece aydınlatma haritası (zemine vuran lamba ışığı yükseldikçe söner), site gölgesi
 vec3 evGok( vec3 d ) { return d.y < 0. ? ev.hor * mix( .55, .25, min( 1., -d.y * 3. ) ) : mix( ev.hor, ev.zen, pow( clamp( d.y * 1.5, 0., 1. ), .6 ) ); }
+// Kuytu: kuşbakışı yükseklik haritasından gökyüzünün ne kadarının örtüldüğü; saçak altı, duvar dibi ve çalı araları yumuşakça koyulaşır
+float evKuytu( vec3 p ) {
+#ifdef EV_IC
+  return 1.;
+#else
+  vec2 u = vec2( ( ( p.z - 8.03 ) / .0987 + 472. ) / 2100., 1. - ( 1048. - p.x / .0987 ) / 1620. ); if ( u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1. ) return 1.; float h = textureLod( ev.lm, u, 0. ).a * 15. - 7.; h = clamp( ( h - p.y - .2 ) / 2.8, 0., 1. ); return 1. - .62 * h * ( 1.4 - .4 * h );
+#endif
+}
 vec3 evGece( vec3 p, vec3 n ) {
 #ifdef EV_IC
   return vec3( 0. );
 #else
   if ( ev.lamp < .01 ) return vec3( 0. ); vec2 u = vec2( ( ( p.z - 8.03 ) / .0987 + 472. ) / 2100., 1. - ( 1048. - p.x / .0987 ) / 1620. ); if ( u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1. ) return vec3( 0. );
-  float h = max( p.y + ( p.y > -1.2 ? 0. : 4.5 ), 0. ); return textureLod( ev.lm, u, 0. ).rgb * exp( -h * .17 ) * ( .75 - .35 * n.y * step( 1., h ) ) * ev.lamp * 2.6;
+  float h = max( p.y + ( p.y > -1.2 ? 0. : 4.5 ), 0. ); return textureLod( ev.lm, u, 0. ).rgb * exp( -h * .17 ) * ( .75 - .35 * n.y * step( 1., h ) ) * ev.lamp * 4.6;
 #endif
 }
 vec3 evRefl( sampler2D t, vec4 c, float lod ) {
@@ -88,6 +96,7 @@ float evSite( vec3 w ) {
 #endif
 `;
   C.opaque_fragment += `
+  if ( any( equal( floatBitsToUint( gl_FragColor.rgb ) & 0x7f800000u, uvec3( 0x7f800000u ) ) ) ) gl_FragColor.rgb = vec3( 0. ); // geçersiz piksel yayılmasın
 #ifdef EV_DIS
   if ( ev.pk > .001 ) { vec3 pw = cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz; vec2 pu = vec2( ( pw.z - 8.03 ) / .0987 - 8., 658. - pw.x / .0987 ) / vec2( 1440., 850. ); if ( pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1. ) { vec2 pm = textureLod( ev.gl, pu, 0. ).rg; float ph = pw.y + ( pw.y > -1.2 ? 0. : 4.5 ); pm *= ev.pk * ( 1. - smoothstep( 5., 9., ph ) ); gl_FragColor.rgb += gl_FragColor.rgb * pm.r * .85 + vec3( 1., .90, .74 ) * ( pm.r * .035 + pm.g * .85 * ( 1. - smoothstep( .25, .7, ph ) ) ) * ev.dis * mix( 1., .35, ev.lamp ); } } // üzerine gelinen yer
   { float fU = length( vViewPosition ); gl_FragColor.rgb = mix( gl_FragColor.rgb, ( ev.hor * .85 + ev.zen * .15 ) * ev.dis, 1. - exp( -max( fU - 130., 0. ) * ev.sis ) ); } // hava perspektifi
@@ -101,32 +110,37 @@ float evSite( vec3 w ) {
 
 // t, saat, güneş yüksekliği, yönü, güneş rengi, şiddeti, pencere ışığı, duvar sekmesi, dış ortam, gökyüzü tepe, ufuk, yıldız, yaprak parlaklığı, pozlama
 const SAAT = [
-  [0, 8, 27, -20, [1, .89, .73], 8.2, [8.3, 8.3, 8.2], [1.06, .99, .89], [1.5, 1.68, 2.0], [.13, .36, .92], [.80, .98, 1.22], 0, 1, 1.18],
-  [.22, 12.5, 48, -34, [1, .95, .88], 7.4, [8.4, 8.6, 8.9], [1.04, 1.0, .93], [1.75, 1.95, 2.3], [.11, .34, .95], [.74, .98, 1.30], 0, 1, 1.14],
-  [.40, 17.9, 20, -31, [1, .76, .46], 8.5, [7.0, 6.5, 5.9], [.76, .65, .52], [1.45, 1.5, 1.65], [.16, .34, .74], [1.22, .90, .62], 0, .85, 1.1],
-  [.50, 19.5, 11.5, -36, [1, .70, .47], 8.6, [5.4, 4.3, 3.5], [.52, .38, .27], [1.05, 1.0, 1.22], [.20, .27, .62], [1.36, .78, .50], 0, .5, 1.04],
-  [.58, 20.3, 4, -41, [1, .58, .40], 2.7, [2.1, 1.7, 1.9], [.30, .22, .18], [.56, .54, .78], [.10, .14, .38], [.80, .48, .52], .15, .2, 1.1],
-  [.65, 20.9, 1, -43, [1, .3, .1], 0, [.75, .72, 1.1], [.17, .13, .105], [.24, .26, .42], [.028, .045, .15], [.30, .19, .22], .5, .08, 1.14],
-  [.80, 22, 0, 0, [.5, .66, 1], .14, [.14, .19, .36], [.115, .088, .068], [.11, .135, .25], [.008, .014, .045], [.045, .052, .09], 1, .03, 1.1],
-  [1, 23.5, 0, 0, [.5, .66, 1], .16, [.09, .13, .27], [.10, .076, .058], [.10, .125, .24], [.005, .009, .032], [.028, .034, .065], 1, .02, 1.08],
+  [-.25, 7.2, 7.5, 4, [1, .64, .38], 7.2, [5.0, 4.4, 4.2], [.58, .46, .38], [1.02, .94, 1.12], [.070, .150, .40], [1.34, .80, .50], .02, .55, 1.22],
+  [-.12, 7.8, 15, -9, [1, .75, .52], 7.0, [6.9, 6.5, 6.2], [.84, .74, .62], [1.10, 1.15, 1.40], [.075, .17, .42], [.92, .74, .64], 0, .8, 1.14],
+  [0, 8.8, 27, -20, [1, .89, .73], 8.2, [8.3, 8.3, 8.2], [1.06, .99, .89], [1.35, 1.48, 1.70], [.085, .205, .46], [.62, .78, .92], 0, 1, 1.16],
+  [.22, 12.9, 48, -34, [1, .95, .88], 7.4, [8.4, 8.6, 8.9], [1.04, 1.0, .93], [1.55, 1.70, 1.95], [.075, .20, .48], [.58, .77, .95], 0, 1, 1.12],
+  [.40, 17.3, 20, -31, [1, .76, .46], 8.5, [7.0, 6.5, 5.9], [.76, .65, .52], [1.25, 1.25, 1.40], [.085, .17, .40], [.98, .74, .56], 0, .85, 1.08],
+  [.50, 18.25, 11.5, -36, [1, .61, .36], 7.0, [5.4, 4.3, 3.5], [.52, .38, .27], [.92, .86, 1.06], [.038, .085, .30], [.94, .50, .34], 0, .5, 1.04],
+  [.58, 18.85, 4, -41, [1, .58, .40], 2.7, [2.1, 1.7, 1.9], [.30, .22, .18], [.76, .82, 1.06], [.022, .062, .25], [.56, .29, .27], .08, .2, 1.1],
+  [.65, 19.3, 1, -43, [1, .3, .1], 0, [.75, .72, 1.1], [.17, .13, .105], [.98, 1.16, 1.40], [.006, .052, .22], [.20, .13, .17], .25, .10, 1.26],
+  [.80, 20.8, 0, 0, [.5, .66, 1], .24, [.19, .25, .42], [.115, .088, .068], [.88, 1.08, 1.30], [.008, .034, .098], [.115, .094, .128], .7, .05, 1.24],
+  [1, 23, 0, 0, [.5, .66, 1], .30, [.12, .17, .33], [.10, .076, .058], [.76, .95, 1.17], [.007, .024, .060], [.054, .070, .104], .9, .04, 1.20],
 ];
-const DURAK = [['Sabah', 0], ['Gün batımı', .5], ['Gece', 1]];
+const DURAK = [['Gün doğumu', -.25, 'Doğuş'], ['Sabah', 0, 'Sabah'], ['Gün batımı', .5, 'Batış'], ['Gece', 1, 'Gece']];
+// Güneşin gerçek yeri: 37,79° K, 29,00° D, eylül ortası, Türkiye saati. Planda yukarısı kuzeydir: dünyada +x kuzey, +z doğu
+function gunesYeri(saat) { // [yükseklik, yön]; yön doğudan kuzeye doğru ölçülür: 0 doğu, -90 güney, -180 batı
+  const D = PI / 180, f = 37.79 * D, d = 4 * D, H = (saat - 13.02) * 15 * D, el = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)), dogu = -Math.cos(d) * Math.sin(H), kuzey = Math.sin(d) * Math.cos(f) - Math.cos(d) * Math.cos(H) * Math.sin(f); return [el / D, Math.atan2(kuzey, dogu) / D];
+}
 function saatDeger(t) {
   let i = 0; while (i < SAAT.length - 2 && t > SAAT[i + 1][0]) i++; const a = SAAT[i], b = SAAT[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]));
-  return a.map((v, j) => Array.isArray(v) ? v.map((q, n) => lerp(q, b[j][n], k)) : lerp(v, b[j], k));
+  const o = a.map((v, j) => Array.isArray(v) ? v.map((q, n) => lerp(q, b[j][n], k)) : lerp(v, b[j], k)); [o[2], o[3]] = gunesYeri(o[1]); return o;
 }
 const yon = (el, az, o = V3_()) => { el *= PI / 180; az *= PI / 180; return o.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); };
-const SKYU = { zen: { value: V3_() }, hor: { value: V3_() }, sunD: { value: V3_(0, 1, 0) }, sunC: { value: V3_() }, moonD: { value: yon(24, 24) }, star: { value: 0 }, ay: { value: 0 }, kz: { value: 1 }, cl: { value: null }, zm: { value: 0 }, oda: { value: new THREE.Vector4() }, odaY: { value: 0 }, odaC: { value: V3_() } };
+const SKYU = { zen: { value: V3_() }, hor: { value: V3_() }, sunD: { value: V3_(0, 1, 0) }, sunC: { value: V3_() }, moonD: { value: yon(24, 24) }, star: { value: 0 }, ay: { value: 0 }, bu: { value: 1 }, kz: { value: 1 }, cl: { value: null }, zm: { value: 0 }, oda: { value: new THREE.Vector4() }, odaY: { value: 0 }, odaC: { value: V3_() } };
 const skyMat = tex => { SKYU.cl.value = tex; SKYU.zm = A.zamanU; return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: SKYU, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position.z = gl_Position.w * .9999999; /* gök hep en arkada, kamerayla birlikte */ }', fragmentShader: `
-uniform vec3 zen, hor, sunD, sunC, moonD; uniform float star, kz, ay; uniform sampler2D cl; uniform vec4 oda; uniform float odaY, zm; uniform vec3 odaC; varying vec3 vD;
+uniform vec3 zen, hor, sunD, sunC, moonD; uniform float star, kz, ay, bu; uniform sampler2D cl; uniform vec4 oda; uniform float odaY, zm; uniform vec3 odaC; varying vec3 vD;
 float yog( vec2 p ) { vec4 a = texture2D( cl, p ), b = texture2D( cl, p * 3.17 + .37 ), c = texture2D( cl, p * 9.7 + vec2( .13, .71 ) ); return smoothstep( .50, .74, a.r * .66 + b.g * .25 + c.g * .11 ); }
-void main() { vec3 d = normalize( vD ); if ( oda.y > oda.x && d.y > 0. ) { vec2 q = cameraPosition.xz + d.xz * ( odaY - cameraPosition.y ) / d.y; if ( q.x < oda.x || q.x > oda.y || q.y < oda.z || q.y > oda.w ) { gl_FragColor = vec4( odaC, 1. ); return; } } /* zemin yansımasında duvarın altından gök sızmaz */ float h = max( d.y, 0. ); vec3 c = mix( hor, zen, pow( clamp( h * 1.5, 0., 1. ), .6 ) );
-  float s = max( dot( d, sunD ), 0. ), k = 0.;
+void main() { vec3 d = normalize( vD ); if ( oda.y > oda.x && d.y > 0. ) { vec2 q = cameraPosition.xz + d.xz * ( odaY - cameraPosition.y ) / d.y; if ( q.x < oda.x || q.x > oda.y || q.y < oda.z || q.y > oda.w ) { gl_FragColor = vec4( odaC, 1. ); return; } } /* zemin yansımasında duvarın altından gök sızmaz */ float h = max( d.y, 0. ); float s = max( dot( d, sunD ), 0. ), k = 0., al = ( 1. - smoothstep( .12, .45, sunD.y ) ) * step( .02, sunC.r ), al2 = 1. - bu, ya = .5 + .5 * dot( normalize( d.xz + 1e-5 ), normalize( sunD.xz + 1e-5 ) ); vec3 c = mix( hor * mix( 1., .62 + .75 * ya, al ), zen, 1. - exp( -h * mix( 4.6, 13., al2 ) ) ); /* alçak güneşte ufkun güneşe bakan yanı altın, karşısı gül rengi */
   if ( d.y > .008 ) { // kümülüs: güneşe doğru örneklenen yoğunluk kendi gölgesini ve ışıyan kenarını verir; üstte ince tüy bulut
     vec2 p = d.xz / ( h + .11 ) * .105 + vec2( .0011, .0005 ) * zm, g = sunD.xz / ( sunD.y + .25 ) * .0105; float y = yog( p ), sis_ = smoothstep( .008, .13, h );
-    if ( y > .003 ) { float o = y * .5; for ( int i = 1; i < 5; i ++ ) o += yog( p + g * float( i ) ); float T = exp( -o * .62 ), kn = 1. - exp( -y * 3.2 ); vec3 ay_ = hor * .50 + sunC * .60, go = hor * .46 + zen * .34, r = mix( go, ay_, T * ( .55 + .45 * kn ) ) + sunC * pow( s, 14. ) * ( 1. - y ) * .9; k = y * sis_; c = mix( c, mix( hor * 1.02, r, smoothstep( .02, .22, h ) ), k * .96 ); }
-    float tu = smoothstep( .46, .80, texture2D( cl, vec2( p.x * .42 + p.y * .2, p.y * 1.5 - p.x * .3 ) + .21 ).g ) * .30 * sis_ * ( 1. - k ); c = mix( c, hor * .85 + sunC * ( .18 + .3 * pow( s, 6. ) ), tu ); }
-  c += sunC * ( pow( s, 10. ) * .16 + pow( s, 120. ) * .5 + smoothstep( .9996, .9998, s ) * 6. );
+    if ( y > .003 ) { float o = y * .5; for ( int i = 1; i < 5; i ++ ) o += yog( p + g * float( i ) ); float T = exp( -o * .62 ), kn = 1. - exp( -y * 3.2 ); vec3 ay_ = hor * .50 + sunC * .60, go = hor * .46 + zen * .34, r = mix( go, ay_, T * ( .55 + .45 * kn ) ) + sunC * pow( s, 14. ) * ( 1. - y ) * .9; k = y * sis_ * ( .08 + .20 * bu ); c = mix( c, mix( hor * 1.02, r, smoothstep( .02, .22, h ) ), k * .96 ); }
+    float tu = smoothstep( .46, .80, texture2D( cl, vec2( p.x * .42 + p.y * .2, p.y * 1.5 - p.x * .3 ) + .21 ).g ) * ( .05 + .08 * bu ) * sis_ * ( 1. - k ); c = mix( c, hor * .85 + sunC * ( .18 + .3 * pow( s, 6. ) ), tu ); }
+  c += sunC * ( al * pow( s, 4. ) * .22 * ( 1. - smoothstep( .0, .7, h ) ) * vec3( 1., .82, .55 ) + pow( s, 10. ) * .16 + pow( s, 120. ) * .5 + smoothstep( .9996, .9998, s ) * 6. );
   vec3 g = floor( d * 130. ); float r = fract( sin( dot( g, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ), q = length( fract( d * 130. ) - .5 ); c += star * ( 1. - k ) * step( .9965, r ) * smoothstep( .42, .0, q ) * vec3( .8, .9, 1. ) * smoothstep( .03, .3, h );
   float m = dot( d, moonD ); { vec3 mx = normalize( cross( moonD, vec3( 0., 1., 0. ) ) ), my = cross( mx, moonD ); vec2 mp = vec2( dot( d, mx ), dot( d, my ) ) / .0245; float mr = length( mp ), lek = .5 + .5 * sin( mp.x * 5.1 + 1.3 ) * sin( mp.y * 4.3 - .7 ) + .25 * sin( mp.x * 11. + mp.y * 7. ); vec3 mc = vec3( 1.55, 1.6, 1.68 ) * ( .8 - .22 * lek * smoothstep( 1., .2, mr ) ) * ( 1. - .25 * mr * mr ); c = mix( c, mc, ay * smoothstep( 1.04, .96, mr ) * step( 0., m ) ) + ay * pow( max( m, 0. ), 180. ) * vec3( .06, .075, .11 ) * ( 1. - k * .6 ); } gl_FragColor = vec4( c * kz, 1. ); }` }); };
 
@@ -147,24 +161,24 @@ function fitSun(dir) {
   EV.sh.set(1 / (c.right - c.left), 1 / (c.top - c.bottom), c.far - c.near, .024);
 }
 function applyTime(zorla) {
-  const t = A.tod, [, clk, el, az, sc, si, win, wall, out, zen, hor, star, fol, ex] = saatDeger(t), st = STIL, M = A.set.M, moon = t > .65, gece = smooth(.44, .66, t), gun = 1 - smooth(.5, .66, t);
+  const t = A.tod, [, clk, el, az, sc, si, win, wall, out, zen, hor, star, fol, ex] = saatDeger(t), st = STIL, M = A.set.M, moon = t > .65, gece = smooth(.44, .66, t), gun = 1 - smooth(.5, .66, t), safak = smooth(-.15, -.25, t);
   const L = A.lampT = k => smooth(.425 + k * .05, .60 + k * .05, t), w = st.warm.map(c => Math.pow(c, 1 + gece * .25)), sun = A.sun; A.gece = gece;
   sun.color.setRGB(...sc); sun.intensity = si * (moon ? 1 : st.gunes);
-  GI.w[0].set(...win).multiplyScalar(st.gok); GI.w[1].set(...w.map((c, i) => lerp([1, .94, .88][i], c, gece))).multiplyScalar(st.lamba * lerp(1.15, 1, gece)); /* penceresiz mekân gündüz gün ışığı rengindedir: iki katın duvarı aynı görünür */ GI.w[2].set(...w).multiplyScalar(st.lamba * Math.max(L(.5), STIL.gunLamba)); /* küçük lambalar gündüz de yanar, pencere ışığı kısılır: ev loş ve sıcak */ GI.wr ??= GI.w.map(v => v.clone()); GI.wr.forEach((v, i) => v.copy(GI.w[i])); GI.wr[2].set(...w).multiplyScalar(st.lamba * L(.5)); GI.w[0].multiplyScalar(lerp(STIL.gunIc, 1, gece)); const ka = smooth(.55, 1, t); yon(lerp(5, 40, ka), lerp(58, 6, ka), SKYU.moonD.value); SKYU.ay.value = smooth(.5, .62, t); const dir = moon ? SKYU.moonD.value.clone() : yon(Math.max(el, 1), az); isikKaristir(dir, moon ? 0 : sun.intensity * st.sekme * lerp(STIL.gunIc * 1.15, 1, gece), sc);
-  EV.outC.set(...out); EV.gk = 1 + .7 * gun; EV.spill.set(w[0], w[1] * .98, w[2] * 1.25).multiplyScalar(gece * .9); EV.lamp = L(.5);
+  GI.w[0].set(...win).multiplyScalar(st.gok); GI.w[1].set(...w.map((c, i) => lerp([1, .94, .88][i], c, gece))).multiplyScalar(st.lamba * lerp(1.15, 1, gece)); /* penceresiz mekân gündüz gün ışığı rengindedir: iki katın duvarı aynı görünür */ GI.w[2].set(...w).multiplyScalar(st.lamba * Math.max(L(.5), STIL.gunLamba)); /* küçük lambalar gündüz de yanar, pencere ışığı kısılır: ev loş ve sıcak */ GI.wr ??= GI.w.map(v => v.clone()); GI.wr.forEach((v, i) => v.copy(GI.w[i])); GI.wr[2].set(...w).multiplyScalar(st.lamba * L(.5)); GI.w[0].multiplyScalar(lerp(STIL.gunIc, 1, gece)); const ka = smooth(.55, 1, t); yon(lerp(5, 40, ka), lerp(8, -38, ka), SKYU.moonD.value); SKYU.ay.value = smooth(.5, .62, t); const dir = moon ? SKYU.moonD.value.clone() : yon(Math.max(el, 1), az); if (zorla || t === A.todT || A.mode === 'walk' || (A.ikN = (A.ikN ?? 0) + 1) % 3 === 0) isikKaristir(dir, moon ? 0 : sun.intensity * st.sekme * lerp(STIL.gunIc * 1.15, 1, gece), sc);
+  EV.outC.set(...out); EV.gk = 1 + .7 * gun; EV.spill.set(w[0], w[1] * .98, w[2] * 1.25).multiplyScalar(gece * 1.25); EV.lamp = Math.max(L(.5), safak * .5); /* gün doğarken bahçe ışıkları henüz yanıktır */
   M.sheer.emissive.setRGB(win[0] / 7, win[1] / 7, win[2] / 7); A.tulE = M.sheer.emissiveIntensity = .15 * EV.dis * lerp(1, .45, gece); M.sheer.opacity = lerp(.34, .24, gece);
   A.S.environmentIntensity = 1; if (zorla) pozUygula(); A.bloom.strength = lerp(.14, .24, gece);
-  SKYU.zen.value.set(...zen); SKYU.hor.value.set(...hor); EV.zen.set(...zen); EV.hor.set(...hor); SKYU.star.value = star; SKYU.sunD.value.copy(dir); SKYU.sunC.value.set(sc[0], sc[1], sc[2]).multiplyScalar(moon ? 0 : Math.min(1, si / 4) * 1.6);
+  SKYU.zen.value.set(...zen); SKYU.hor.value.set(...hor); EV.zen.set(...zen); EV.hor.set(...hor); SKYU.star.value = star; SKYU.bu.value = Math.min(1 - smooth(.34, .56, t), 1 - .85 * smooth(-.08, -.25, t)); SKYU.sunD.value.copy(dir); SKYU.sunC.value.set(sc[0], sc[1], sc[2]).multiplyScalar(moon ? 0 : Math.min(1, si / 4) * 1.6);
   A.bg = [lerp(.78, .030, gece), lerp(.76, .032, gece), lerp(.72, .042, gece)];
-  if (zorla || Math.abs((A.shT ?? -9) - t) > .0006) { A.shT = t; fitSun(dir); siteGolge(dir); if (si > .005) A.R.shadowMap.needsUpdate = true; }
-  const s = $('#gun'); if (s) { if (!A.surukle) s.value = Math.round(t * 1000); s.setAttribute('aria-valuetext', saatYaz(clk)); s.style.setProperty('--p', t * 100 + '%'); $('#saatyaz').textContent = saatYaz(clk); document.querySelectorAll('[data-vakit]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.vakit - t) < .04)); }
+  if (zorla || Math.abs((A.shT ?? -9) - t) > .0004) { A.shT = t; const son = zorla || t === A.todT, sira = A.zayif && A.mode === 'walk' && !son ? (A.shN = (A.shN ?? 0) + 1) % 2 : 2; /* zayıf ekran kartında ev ve bahçe gölgesi birer kare arayla yenilenir */ if (son || A.mode !== 'site' && sira) { fitSun(dir); if (si > .005) A.R.shadowMap.needsUpdate = true; } if (sira !== 1) siteGolge(dir); }
+  const s = $('#gun'); if (s) { if (!A.surukle) s.value = Math.round(t * 1000); s.setAttribute('aria-valuetext', saatYaz(clk)); s.style.setProperty('--p', (t - SAAT[0][0]) / (1 - SAAT[0][0]) * 100 + '%'); $('#saatyaz').textContent = saatYaz(clk); document.querySelectorAll('[data-vakit]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.vakit - t) < .04)); }
   document.body.classList.toggle('gece', gece > .6);
 }
 const saatYaz = c => { const m = Math.round(c * 12) * 5; return String(Math.floor(m / 60)).padStart(2, '0') + '.' + String(m % 60).padStart(2, '0'); };
 function stepTime(dt) { // düğmeyle: baştan sona yumuşak eğri, en çok 1,9 sn; sürgüyle: parmağı yakından izler
   if (A.tod === A.todT) { A.zg = null; return; }
   if (A.surukle) { A.zg = null; const d = A.todT - A.tod; A.tod = Math.abs(d) < .0008 ? A.todT : A.tod + d * (1 - Math.exp(-dt * 16)); }
-  else { if (A.zg?.b !== A.todT) A.zg = { a: A.tod, b: A.todT, t: 0, sn: .9 + Math.abs(A.todT - A.tod) }; const z = A.zg; z.t = Math.min(1, z.t + Math.min(dt, .05) / z.sn); A.tod = z.t >= 1 ? z.b : lerp(z.a, z.b, z.t * z.t * (3 - 2 * z.t)); }
+  else { if (A.zg?.b !== A.todT) A.zg = { a: A.tod, b: A.todT, t: 0, sn: 1.1 + Math.abs(A.todT - A.tod) * 1.1 }; const z = A.zg; z.t = Math.min(1, z.t + Math.min(dt, .05) / z.sn); A.tod = z.t >= 1 ? z.b : lerp(z.a, z.b, z.t * z.t * (3 - 2 * z.t)); }
   applyTime(); A.dirty = 6; if (A.tod === A.todT) { A.dirty = 8; }
 }
 
@@ -205,15 +219,16 @@ const ACC = { enabled: false, needsSwap: true, renderToScreen: false, n: 0, f: 0
     this.q = m({ a: { value: null }, b: { value: null }, k: { value: 1 } }, 'uniform sampler2D a, b; uniform float k; void main(){ vec4 n = texture2D( b, u ); gl_FragColor = k >= 1. ? n : mix( texture2D( a, u ), n, k ); }');
     // Hareket ederken de çalışan yumuşatma: önceki kare derinlikle bugünkü yerine taşınır, komşu piksellerin renk aralığına sığdırılır ve yeni kareyle karıştırılır
     this.t = m({ a: { value: null }, b: { value: null }, d: { value: null }, M: { value: new THREE.Matrix4() }, k: { value: 1 }, s: { value: 1 }, x: { value: 1 }, p: { value: new THREE.Vector2() } }, `uniform sampler2D a, b, d; uniform mat4 M; uniform float k, s, x; uniform vec2 p;
-vec3 I( vec3 c ) { c = max( c, vec3( 0. ) ) * x; c /= 1. + max( c.r, max( c.g, c.b ) ); return vec3( dot( c, vec3( .25, .5, .25 ) ), .5 * ( c.r - c.b ), dot( c, vec3( -.25, .5, -.25 ) ) ); }
+vec3 T( vec3 c ) { return any( equal( floatBitsToUint( c ) & 0x7f800000u, uvec3( 0x7f800000u ) ) ) ? vec3( 0. ) : c; } /* tek bozuk piksel birikip yayılmasın */
+vec3 I( vec3 c ) { c = max( T( c ), vec3( 0. ) ) * x; c /= 1. + max( c.r, max( c.g, c.b ) ); return vec3( dot( c, vec3( .25, .5, .25 ) ), .5 * ( c.r - c.b ), dot( c, vec3( -.25, .5, -.25 ) ) ); }
 vec3 O( vec3 y ) { vec3 c = max( vec3( y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z ), vec3( 0. ) ); return c / max( 1. - max( c.r, max( c.g, c.b ) ), 1e-3 ) / x; }
 vec3 G( vec2 v ) { vec2 q = v / p, c = floor( q - .5 ) + .5, f = q - c, w0 = f * ( -.5 + f * ( 1. - .5 * f ) ), w1 = 1. + f * f * ( -2.5 + 1.5 * f ), w2 = f * ( .5 + f * ( 2. - 1.5 * f ) ), w3 = f * f * ( -.5 + .5 * f ), w = w1 + w2, o = ( c + w2 / w ) * p, l = ( c - 1. ) * p, h = ( c + 2. ) * p;
   vec4 r = vec4( textureLod( a, o, 0. ).rgb, 1. ) * w.x * w.y + vec4( textureLod( a, vec2( o.x, l.y ), 0. ).rgb, 1. ) * w.x * w0.y + vec4( textureLod( a, vec2( o.x, h.y ), 0. ).rgb, 1. ) * w.x * w3.y + vec4( textureLod( a, vec2( l.x, o.y ), 0. ).rgb, 1. ) * w0.x * w.y + vec4( textureLod( a, vec2( h.x, o.y ), 0. ).rgb, 1. ) * w3.x * w.y; return max( r.rgb / r.a, vec3( 0. ) ); }
 void main() {
-  vec3 c = I( textureLod( b, u, 0. ).rgb ); if ( k >= 1. ) { gl_FragColor = vec4( textureLod( b, u, 0. ).rgb, 1. ); return; }
+  vec3 c = I( textureLod( b, u, 0. ).rgb ); if ( k >= 1. ) { gl_FragColor = vec4( T( textureLod( b, u, 0. ).rgb ), 1. ); return; }
   if ( s < .5 ) { gl_FragColor = vec4( O( mix( I( textureLod( a, u, 0. ).rgb ), c, k ) ), 1. ); return; } /* kamera duruyor: yalnız birikir */
   float z = textureLod( d, u, 0. ).r; for ( int i = 0; i < 4; i ++ ) z = min( z, textureLod( d, u + p * vec2( i < 2 ? -1. : 1., ( i & 1 ) == 0 ? -1. : 1. ), 0. ).r );
-  vec4 h = M * vec4( vec3( u, z ) * 2. - 1., 1. ); vec2 v = h.xy / h.w * .5 + .5; if ( h.w <= 0. || v.x < 0. || v.x > 1. || v.y < 0. || v.y > 1. ) { gl_FragColor = vec4( textureLod( b, u, 0. ).rgb, 1. ); return; }
+  vec4 h = M * vec4( vec3( u, z ) * 2. - 1., 1. ); vec2 v = h.xy / h.w * .5 + .5; if ( h.w <= 0. || v.x < 0. || v.x > 1. || v.y < 0. || v.y > 1. ) { gl_FragColor = vec4( T( textureLod( b, u, 0. ).rgb ), 1. ); return; }
   vec3 m1 = c, m2 = c * c; for ( int i = 0; i < 9; i ++ ) { if ( i == 4 ) continue; vec3 q = I( textureLod( b, u + p * vec2( float( i % 3 ) - 1., float( i / 3 ) - 1. ), 0. ).rgb ); m1 += q; m2 += q * q; } m1 /= 9.; vec3 g = sqrt( max( m2 / 9. - m1 * m1, vec3( 0. ) ) ) * 1.15 + 1e-4, e = I( G( v ) ), o = e - m1, t = abs( o / g ); e = m1 + o / max( 1., max( t.x, max( t.y, t.z ) ) );
   gl_FragColor = vec4( O( mix( e, c, k + .07 * min( 1., length( ( v - u ) / p ) / 24. ) ) ), 1. );
 }`);

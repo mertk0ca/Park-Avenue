@@ -128,7 +128,7 @@ function pozHedef() {
 }
 function pozUygula(dt) {
   const h = pozHedef(), l = Math.log(h), e = A.pozL ?? l; A.pozL = dt === undefined || Math.abs(l - e) < .002 ? l : e + (l - e) * (1 - Math.exp(-dt * 2.6)); if (A.pozL !== e) A.dirty = Math.max(A.dirty, 3);
-  const p = Math.exp(A.pozL); A.R.toneMappingExposure = p; const ds = A.mode === 'site' || A.mode === 'walk' && A.room === 'bahce' ? 1 : 0; A.dsL = dt === undefined ? ds : (A.dsL ?? ds) + (ds - (A.dsL ?? ds)) * (1 - Math.exp(-dt * 2.6)); EV.dis = lerp(1.45, 1.12, A.dsL) * Math.pow(1.0 / p, .92); SKYU.kz.value = EV.dis; EV.ek = Math.pow(1.5 / p, .8); EV.icp = lerp(A.mode === 'doll' ? lerp(3, 1, A.gece ?? 0) : 1, .9, A.dsL * (1 - (A.gece ?? 0))); /* dışarıdan da içeriden de aynı loşluk */ A.set.M.sheer.emissiveIntensity = (A.tulE ?? .15) * lerp(1, .22, A.dsL * (1 - (A.gece ?? 0))); siteIsik();
+  const p = Math.exp(A.pozL); A.R.toneMappingExposure = p; const ds = A.mode === 'site' || A.mode === 'walk' && A.room === 'bahce' ? 1 : 0; A.dsL = dt === undefined ? ds : (A.dsL ?? ds) + (ds - (A.dsL ?? ds)) * (1 - Math.exp(-dt * 2.6)); EV.dis = lerp(1.45, 1.12 * (1 + .34 * (A.gece ?? 0)), A.dsL) * Math.pow(1.0 / p, .92); SKYU.kz.value = EV.dis; EV.ek = Math.pow(1.5 / p, .8); EV.icp = lerp(A.mode === 'doll' ? lerp(3, 1, A.gece ?? 0) : 1, .9, A.dsL * (1 - (A.gece ?? 0))); /* dışarıdan da içeriden de aynı loşluk */ A.set.M.sheer.emissiveIntensity = (A.tulE ?? .15) * lerp(1, .22, A.dsL * (1 - (A.gece ?? 0))); siteIsik();
 }
 
 // Işık dokusu boşaldıysa (telefon uygulamayı arka plana alıp belleği boşaltınca olabilir) yeniden üretilir

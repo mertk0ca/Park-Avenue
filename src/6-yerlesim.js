@@ -10,7 +10,7 @@ const ROOMS = [
 const LAY = {
   salon: [0, K => {
     F.rug(K, 'rug1', 2.9, 3.7, 10.75, 5.5); K.at(10.9, 0, 3.94, 0, () => F.sofa(K, 2.4, 'sofa', { throw: true, kol: 1 })); K.at(9.14, 0, 5.6, PI / 2, () => F.sofa(K, 2.2, 'sofa', { kol: 1 }));
-    K.at(10.22, 0, 6.95, PI - .3, () => K.rep('dil', k => F.dil(k, 'deri'))); K.at(11.6, 0, 6.95, PI + .3, () => K.rep('dil', k => F.dil(k, 'deri'))); K.at(10.75, 0, 5.35, .1, () => F.coffee(K));
+    K.at(10.2, 0, 6.92, PI - .32, () => K.rep('yuva', k => F.yuva(k, 'sofa2'))); K.at(11.62, 0, 6.92, PI + .32, () => K.rep('yuva', k => F.yuva(k, 'sofa2'))); K.at(10.75, 0, 5.35, .1, () => F.coffee(K));
     K.at(13.06, 0, 5.2, -PI / 2, () => F.tvWall(K, 4.9)); K.at(12.55, 0, 3.35, 0, () => F.floorLamp(K)); K.at(12.47, 0, 1.52, 0, () => F.tasBahce(K)); K.at(0, 0, 7.75, 0, () => { F.curtains(K, 4.85, 6.57, { ex: [.1, -.02] }); F.curtains(K, 7.97, 10.10, { ex: [-.02, .1], tul: [9.02, 10.12] }); F.curtains(K, 11.96, 13.02, { side: [-1], ex: [.07, 0] }); });
     K.at(7.1, 0, .45, 0, () => F.console(K, 1.3)); K.soft('mat', 1.0, .014, .6, 8.7, .002, .75, { r: .006, wr: .002 }); F.seam(K, 'rugEdge', .94, .54, .02, 8.7, .016, .75, .003);
     K.at(7.275, 0, 7.61, PI, () => { F.pano(K, 'wood', 1.37, 2.7, 6); for (const y of [.86, 1.02]) K.box('metal', 1.37, .006, .03, 0, y, .0155, { r: 0 }); }); F.heykel(K, 7.275, 1.62, 7.58, PI); // yemek alanının yanında metal duvar heykeli

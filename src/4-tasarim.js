@@ -39,6 +39,12 @@ Object.assign(F, {
     const a = kol ? -kol : -1; F.pillow(K, role, a * (w / 2 - .36), .372, zb + .205, .56, .54, .2, -.3, -a * .12, a * .03); F.pillow(K, 'cushB', -a * (w / 2 - .60), .372, zb + .205, .54, .52, .19, -.32, a * .08, -.03); F.pillow(K, 'cushA', -a * (w / 2 - .90), .378, zb + .315, .46, .34, .15, -.42, a * .05, .04);
     if (o.throw) F.throwOver(K, 'throw', a * (w / 2 - .02), .436, .16, .62, .5, 0, .3);
   },
+  yuva(K, role) { // alçak, yuvarlak sırtlı dinlenme koltuğu: kolları saran dolgun kabuk, kalın oturma minderi, kırlent, ceviz kaide
+    K.lathe('wood', [[0, 0], [.255, 0], [.27, .012], [.30, .085], [0, .085]], 0, 0, 0, { s: 56 }); K.lathe(role, [[0, .085], [.335, .085], [.365, .105], [.372, .15], [.36, .215], [0, .215]], 0, 0, .015, { s: 64 });
+    const h = t => lerp(.60, .335, smooth(.12, .92, t)); K.add(role, tubGeo(.365, .135, 2.0, h, .115)); { const e = []; for (let i = 0; i <= 40; i++) { const th = lerp(-1.9, 1.9, i / 40), H = h(Math.abs(th) / 2.0); e.push([Math.sin(th) * .365, .116 + H, -Math.cos(th) * .365]); } K.tube(role, e, .0028, { n: 90, s: 5 }); }
+    K.lathe(role, [[0, .215], [.265, .215], [.297, .232], [.308, .275], [.300, .325], [.27, .352], [.18, .364], [0, .368]], 0, 0, .045, { s: 64 }); { const e = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * PI; e.push([Math.cos(a) * .309, .276, .045 + Math.sin(a) * .309]); } K.tube(role, e, .0026, { closed: true, n: 96, s: 5 }); }
+    K.rot(.02, .53, -.175, -.26, .10, .04, () => K.add('cushA', pillowGeo(.40, .33, .13)));
+  },
   dil(K, role) { // tek parça heykelsi deri lounge koltuk
     K.add(role, supurGeo([[-.44, .74, .022, .40], [-.41, .60, .032, .52], [-.31, .42, .046, .62], [-.13, .315, .055, .68], [.08, .325, .055, .70], [.26, .37, .05, .70], [.40, .33, .045, .68], [.455, .19, .04, .62], [.44, .035, .032, .56]], 40)); K.add(role, supurGeo([[-.30, .40, .03, .56], [-.32, .24, .05, .56], [-.27, .10, .045, .52], [-.20, .03, .028, .48]], 16));
   },
