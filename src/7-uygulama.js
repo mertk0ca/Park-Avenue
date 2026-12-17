@@ -20,7 +20,7 @@ const EYE = 1.6;
   evHacim( wPos + .07 * wN, pA, pB ); pA.rgb *= ev.icp;
   evDuv = pA.rgb * .85; evWin = pA.rgb * pA.a * 6.0; evLam = pA.rgb * ( 1.0 - pA.a ) * 5.0;
   #endif`);
-  s = s.replace(/getShadow\( directionalShadowMap\[ i \][^?]*vDirectionalShadowCoord\[ i \] \)/, '( dot( geometryNormal, directLight.direction ) <= 0. ? 1. : inx > .5 ? evSun( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) : evSun( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) * evSite( wPos + .12 * wN ) * ev.dis * ev.gk )'); C.lights_fragment_begin = s;
+  s = s.replace(/getShadow\( directionalShadowMap\[ i \][^?]*vDirectionalShadowCoord\[ i \] \)/, '( dot( geometryNormal, directLight.direction ) <= 0. ? 1. : inx > .5 ? smoothstep( 0., .06, dot( directLight.direction, viewMatrix[ 2 ].xyz ) ) * evSun( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) : /* dairenin arkası binadır: içeri güneş yalnız pencere cephesinden girer */ evSun( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ) * evSite( wPos + .12 * wN ) * ev.dis * ev.gk )'); C.lights_fragment_begin = s;
   C.lights_fragment_end = `
   #if defined( RE_IndirectDiffuse )
     vec3 oN = inverseTransformDirection( normal, viewMatrix ), oC = ( ev.outC * ( .50 + ( oN.y > 0. ? .42 : .20 ) * oN.y ) * evKuytu( wPos + oN * .25 ) + ev.spill * exp( -max( wPos.z - 8.0, 0.0 ) * .55 ) * step( 7.9, wPos.z ) * smoothstep( 3.0, .0, wPos.y ) * smoothstep( -1.6, .8, wPos.x ) * ( 1. - smoothstep( 12.6, 15., wPos.x ) ) + evGece( wPos, oN ) ) * ev.dis;
