@@ -242,7 +242,7 @@ void main() {
 function biriktir() { // her karede çağrılır; görüntüyü değiştiren hiçbir şey yoksa birikimi sürdürür
   const c = A.cam, im = [c.position.x, c.position.y, c.position.z, ...c.quaternion.toArray(), c.fov, A.tod, A.ayr ?? 0, A.kayma ?? 0, A.mode, A.floor, A.hq, A.rk, EV.zaman, ...DOORS.map(d => d.t)].map(v => typeof v === 'number' ? v.toFixed(5) : v).join();
   if (im !== ACC.imza || A.R.shadowMap.needsUpdate) { ACC.imza = im; ACC.n = 0; } else ACC.n++;
-  const n = ACC.n, d = EV.scr, ky = A.mode === 'site' ? (A.kayma ?? 0) * d.y : 0, ta = ACC.ta = A.hq !== false && !TELEFON() && !ikiKat(), i = ta ? 1 + (ACC.f = (ACC.f + 1) % 32) : n; ACC.enabled = ta || n > 0; EV.kare = ta ? ACC.f : n; if (ACC.md !== A.mode) { ACC.md = A.mode; ACC.sil = true; }
+  const n = ACC.n, d = EV.scr, ky = A.mode === 'site' ? (A.kayma ?? 0) * d.y : 0, ta = ACC.ta = (A.hq !== false || A.zayif) /* trafik akarken durağan birikim olmaz: kenarları bu yumuşatır */ && !TELEFON() && !ikiKat(), i = ta ? 1 + (ACC.f = (ACC.f + 1) % 32) : n; ACC.enabled = ta || n > 0; EV.kare = ta ? ACC.f : n; if (ACC.md !== A.mode) { ACC.md = A.mode; ACC.sil = true; }
   if (ta) { if (ky) c.setViewOffset(d.x, d.y, 0, ky, d.x, d.y); else if (c.view) c.clearViewOffset(); c.updateMatrixWorld(); ACC.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); }
   if (ta || n > 0 || ky) c.setViewOffset(d.x, d.y, ta || n > 0 ? hal(i, 2) - .5 : 0, (ta || n > 0 ? hal(i, 3) - .5 : 0) + ky, d.x, d.y); else if (c.view) c.clearViewOffset();
   if (performance.now() - (A.canT ?? -1e3) < 150) return; /* trafik ve su akarken her kare zaten yeni */ if (n < BIRIK) A.dirty = Math.max(A.dirty, 1); else A.dirty = 0;

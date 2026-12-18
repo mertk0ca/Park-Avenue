@@ -1074,8 +1074,8 @@ function disMalzeme() {
 }
 
 // ---------- Hareket: trafik ve su ----------
-// Site açıkken her karede: trafik, su ve ateş. Zayıf ekran kartında sahne durgun kalır.
-function canlandir(dt) { if (A.mode !== 'site' && !A.ucus && (A.room !== 'bahce' || A.zayif) || A.durgun || document.hidden) return; const s = performance.now(); if (A.dirty <= 0 && s - (A.canT ?? 0) < 30) { A.canB = (A.canB ?? 0) + dt; return; } /* kimse dokunmuyorken 30 kare yeter: dizüstü ısınıp yavaşlamaz */ dt += A.canB ?? 0; A.canB = 0; A.canT = s; A.zam = (A.zam ?? 20) + Math.min(dt, .05); EV.zaman = A.zamanU.value = A.zam; for (const f of A.hareket) f(A.zam); A.dirty = Math.max(A.dirty, 1); }
+// Site açıkken her karede: trafik, su ve ateş. Kareler uzun süre 70 ms'yi aşarsa (toplam 8 sn) sahne durgunlaşır.
+function canlandir(dt) { if (A.mode !== 'site' && !A.ucus && A.room !== 'bahce' || A.durgun || document.hidden) return; const s = performance.now(); if (A.dirty <= 0 && s - (A.canT ?? 0) < 30) { A.canB = (A.canB ?? 0) + dt; return; } /* kimse dokunmuyorken 30 kare yeter: dizüstü ısınıp yavaşlamaz */ const ara = s - (A.canT ?? s); A.yavas = Math.max(0, (A.yavas ?? 0) + (ara > 70 ? Math.min(ara, 250) : -ara)); if (A.yavas > 8000) { A.durgun = true; return; } dt += A.canB ?? 0; A.canB = 0; A.canT = s; A.zam = (A.zam ?? 20) + Math.min(dt, .05); EV.zaman = A.zamanU.value = A.zam; for (const f of A.hareket) f(A.zam); A.dirty = Math.max(A.dirty, 1); }
 
 // ---------- Çevredeki mahalle: yedi yapı tipi, yola bakan parseller; pencereler dokudan, kütle ayrıntısı geometriden ----------
 class Yapi { // köşe rengi + cephe karosu (uv: açıklık ve kat sayısı; tur 0 düz yüzey, 1 konut, 2 modern cephe)
@@ -3038,7 +3038,7 @@ void main() {
 function biriktir() { // her karede çağrılır; görüntüyü değiştiren hiçbir şey yoksa birikimi sürdürür
   const c = A.cam, im = [c.position.x, c.position.y, c.position.z, ...c.quaternion.toArray(), c.fov, A.tod, A.ayr ?? 0, A.kayma ?? 0, A.mode, A.floor, A.hq, A.rk, EV.zaman, ...DOORS.map(d => d.t)].map(v => typeof v === 'number' ? v.toFixed(5) : v).join();
   if (im !== ACC.imza || A.R.shadowMap.needsUpdate) { ACC.imza = im; ACC.n = 0; } else ACC.n++;
-  const n = ACC.n, d = EV.scr, ky = A.mode === 'site' ? (A.kayma ?? 0) * d.y : 0, ta = ACC.ta = A.hq !== false && !TELEFON() && !ikiKat(), i = ta ? 1 + (ACC.f = (ACC.f + 1) % 32) : n; ACC.enabled = ta || n > 0; EV.kare = ta ? ACC.f : n; if (ACC.md !== A.mode) { ACC.md = A.mode; ACC.sil = true; }
+  const n = ACC.n, d = EV.scr, ky = A.mode === 'site' ? (A.kayma ?? 0) * d.y : 0, ta = ACC.ta = (A.hq !== false || A.zayif) /* trafik akarken durağan birikim olmaz: kenarları bu yumuşatır */ && !TELEFON() && !ikiKat(), i = ta ? 1 + (ACC.f = (ACC.f + 1) % 32) : n; ACC.enabled = ta || n > 0; EV.kare = ta ? ACC.f : n; if (ACC.md !== A.mode) { ACC.md = A.mode; ACC.sil = true; }
   if (ta) { if (ky) c.setViewOffset(d.x, d.y, 0, ky, d.x, d.y); else if (c.view) c.clearViewOffset(); c.updateMatrixWorld(); ACC.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); }
   if (ta || n > 0 || ky) c.setViewOffset(d.x, d.y, ta || n > 0 ? hal(i, 2) - .5 : 0, (ta || n > 0 ? hal(i, 3) - .5 : 0) + ky, d.x, d.y); else if (c.view) c.clearViewOffset();
   if (performance.now() - (A.canT ?? -1e3) < 150) return; /* trafik ve su akarken her kare zaten yeni */ if (n < BIRIK) A.dirty = Math.max(A.dirty, 1); else A.dirty = 0;
@@ -3173,7 +3173,7 @@ async function init() {
   const bar = (p, t) => { $('#bar').style.transform = `scaleX(${p / 100})`; if (t && $('#ltxt').textContent !== t) $('#ltxt').textContent = t; };
   const cv = $('#c'), R = A.R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   R.toneMapping = THREE.AgXToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.setClearColor('#dfe7ec');
-  R.debug.checkShaderErrors = location.hash.includes('hata'); { const gl = R.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), ad = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; A.gpu = ad; A.zayif = /Intel|Iris|UHD|Vega|Radeon\(TM\) (R\d|Graphics)|Radeon Graphics|Adreno|Mali|PowerVR|SwiftShader|Basic Render|GeForce (MX|9[1-4]0M?)/i.test(ad) && !/Arc/.test(ad); if (A.zayif) { A.pr = Math.min(devicePixelRatio || 1, .8); A.prMax = Math.min(devicePixelRatio || 1, 1.25); } if (TELEFON()) { A.pr = Math.min(devicePixelRatio || 1, 1.2); A.prMax = Math.min(devicePixelRatio || 1, 1.5); } if (A.zayif || TELEFON()) { A.lodK = 1.6; A.hq = false; A.hqOto = true; } /* hafif başlar, cihaz rahatsa kendiliğinden yükselir */ A.durgun = A.zayif || TELEFON(); /* küçük ekranda piksel sayısı zaten az */ }
+  R.debug.checkShaderErrors = location.hash.includes('hata'); { const gl = R.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), ad = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; A.gpu = ad; A.zayif = /Intel|Iris|UHD|Vega|Radeon\(TM\) (R\d|Graphics)|Radeon Graphics|Adreno|Mali|PowerVR|SwiftShader|Basic Render|GeForce (MX|9[1-4]0M?)/i.test(ad) && !/Arc/.test(ad); if (A.zayif) { A.pr = Math.min(devicePixelRatio || 1, 1.1); A.prMax = Math.min(devicePixelRatio || 1, 1.25); } if (TELEFON()) { A.pr = Math.min(devicePixelRatio || 1, 1.75); A.prMax = Math.min(devicePixelRatio || 1, 2); } if (A.zayif || TELEFON()) { A.lodK = 1.6; A.hq = false; A.hqOto = true; } /* hafif başlar, cihaz rahatsa kendiliğinden yükselir */ A.prMin = Math.min(devicePixelRatio || 1, TELEFON() ? 1.5 : 1); /* çözünürlük bunun altına inmez */ A.durgun = false; /* trafik her cihazda akar; yetişemeyen cihazda canlandir durdurur */ /* küçük ekranda piksel sayısı zaten az */ }
   const S = A.S = new THREE.Scene(); S.matrixWorldAutoUpdate = false; /* konumlar karede bir kez hesaplanır, her çizim geçişinde değil */ const cam = A.cam = new THREE.PerspectiveCamera(A.fov, 1, .05, 42000); cam.rotation.order = 'YXZ';
   bar(6, 'Işık yükleniyor'); await tick();
   if (location.hash && !location.hash.includes('hata')) history.replaceState(null, '', location.pathname + location.search); /* her açılış baştan başlar: eski sürümün adreste bıraktığı saat ve oda silinir */
@@ -3321,10 +3321,12 @@ let last = 0, slow = 0, hizli = 0, ema = .016, ciz = false;
 function cozunurluk(raw) {
   const s = performance.now(); if (A.lock || document.hidden || raw > .25 || s - (A.sakinT ?? 0) < 3000) return; ema += (Math.min(raw, .06) - ema) * .05; const tav = A.prTavan ?? A.prMax;
   slow = ema > .0245 ? slow + 1 : Math.max(0, slow - 1); hizli = ema < .0186 ? hizli + 1 : 0; const geri = s - (A.yukT ?? -1e5) < 6000, yeni = () => { slow = hizli = 0; ema = .021; A.sakinT = s - 1200; }, kal = v => { A.hq = v; A.hqOto = !v; $('#kalite').setAttribute('aria-pressed', v); A.dirty = 8; };
-  // Yavaşsa sırayla: çözünürlük, uzak ayrıntı, yansıma ve köşe gölgesi, yine çözünürlük. Az önce yükseltilen basamak yavaşlattıysa bir daha denenmez
-  if (slow > (A.zayif || TELEFON() ? 45 : 110)) { const alt = A.prMax * .72; if (geri) { if (A.yukN === 'hq') A.hqTavan = true; else A.prTavan = Math.max(.6, A.pr / 1.12 - .001); }
-    if (geri && A.yukN === 'hq' && A.hq !== false) kal(false); else if (A.pr > Math.max(.62, alt)) { A.pr = Math.max(.62, alt, A.pr * clamp(Math.sqrt(.0205 / ema), .86, .95)); resize(); } else if ((A.lodK ?? 1) < 1.6) A.lodK = 1.6; else if (A.hq !== false) kal(false); else if (A.lodK < 2.4) A.lodK = 2.4; else if (A.pr > .5) { A.pr = Math.max(.5, A.pr * .86); resize(); } yeni(); }
-  else if (hizli > 90) { if (A.hq === false && A.hqOto && !A.hqTavan) { kal(true); A.yukN = 'hq'; A.yukT = s; } else if (A.pr < tav - .01) { A.pr = Math.min(tav, A.pr * 1.12); A.yukN = 'pr'; A.yukT = s; resize(); } yeni(); }
+  // Yavaşsa sırayla: yansıma ve köşe gölgesi, uzak ayrıntı; çözünürlük en son, yalnız 26 karenin altında ve prMin'e kadar. 30 kareye kilitli ekran (pil tasarrufu) çözünürlüğü düşürmez. Az önce yükseltilen basamak yavaşlattıysa geri alınır, bir daha denenmez
+  if (slow > (A.zayif || TELEFON() ? 45 : 110)) {
+    if (geri && A.yukN === 'pr') { A.prTavan = A.pr = Math.max(A.prMin, A.pr / 1.12); A.yukN = ''; resize(); }
+    else if (A.hq !== false) { if (geri && A.yukN === 'hq') A.hqTavan = true; kal(false); } else if ((A.lodK ?? 1) < 1.6) A.lodK = 1.6; else if (A.lodK < 2.4) A.lodK = 2.4;
+    else if (ema > .038 && A.pr > A.prMin + .01) { A.pr = Math.max(A.prMin, A.pr * .92); resize(); } yeni(); }
+  else if (hizli > 90) { if (A.pr < tav - .01) { A.pr = Math.min(tav, A.pr * 1.12); A.yukN = 'pr'; A.yukT = s; resize(); } else if (A.hq === false && A.hqOto && !A.hqTavan) { kal(true); A.yukN = 'hq'; A.yukT = s; } yeni(); }
 }
 function loop(t) {
   requestAnimationFrame(loop); if (t - last < (A.zayif || TELEFON() ? 10.5 : 4.6)) return; /* yalnız zayıf cihazda 120 Hz ve üstünde kare atlanır; güçlü bilgisayarda hız sınırı yok */ const raw = (t - last) / 1000, dt = Math.min(.12, raw); last = t; update(dt); canlandir(dt);
