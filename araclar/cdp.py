@@ -1,10 +1,8 @@
 import subprocess,os,time,json,urllib.request,base64,socket,struct,random,shutil
 import tempfile
-from pathlib import Path
-SAYFA=(Path(__file__).resolve().parent.parent/'park-avenue-tur.html').as_uri()+'#hata=1'
 KOK=os.path.join(tempfile.gettempdir(),'park-avenue-arac'); os.makedirs(KOK,exist_ok=True)
 class Ed:
-    def __init__(s,w=1440,h=860,on=None,url=SAYFA,mobil=False,bekle=True):
+    def __init__(s,w=1440,h=860,on=None,url='file:///D:/Mert%20Claude/park-avenue-3d/park-avenue-tur.html#hata=1',mobil=False,bekle=True):
         e=next(p for p in [r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Microsoft\Edge\Application\msedge.exe'] if os.path.exists(p))
         s.port=random.randint(9400,9900); s.dir=os.path.join(KOK,f'ep{s.port}')
         s.p=subprocess.Popen([e,'--headless=new',f'--remote-debugging-port={s.port}','--user-data-dir='+s.dir,f'--window-size={w},{h}','--autoplay-policy=no-user-gesture-required','--mute-audio','about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
