@@ -28,8 +28,17 @@ function lodMal(m, yalin) {
       if ( ln2 >= vLodF.y ) discard; }`); };
   const ck = m.customProgramCacheKey.bind(m); c.customProgramCacheKey = () => ck() + (yalin ? 'lodL' : 'lodH'); LOD.mal.set(k, c); return c;
 }
+// Uzak için yalın eş: köşeler yarıçap/n boyunda karelere toplanır, çöken üçgenler atılır. Köşe verisi ortaktır, yalnız dizin yenidir
+function yalinDizin(g, n) {
+  g.computeBoundingSphere(); const p = g.attributes.position, nr = g.attributes.normal, tr = g.attributes.tur, ix = g.index?.array, k = n / g.boundingSphere.radius, K = new Map(), N = ix ? ix.length : p.count, D = [], kose = i => {
+    let y = 0; if (nr) { const a = [nr.getX(i), nr.getY(i), nr.getZ(i)], b = a.map(Math.abs), j = b.indexOf(Math.max(...b)); y = j * 2 + (a[j] > 0 ? 1 : 0); }
+    const id = [Math.round(p.getX(i) * k), Math.round(p.getY(i) * k), Math.round(p.getZ(i) * k)].join(), q = id + ':' + y + ':' + (tr ? tr.getX(i) : 0); if (!K.has(q)) K.set(q, [i, id]); return K.get(q); };
+  for (let i = 0; i < N; i += 3) { const [a, b, c] = [0, 1, 2].map(j => kose(ix ? ix[i + j] : i + j)); if (a[1] !== b[1] && b[1] !== c[1] && a[1] !== c[1]) D.push(a[0], b[0], c[0]); }
+  return p.count > 65535 ? new THREE.Uint32BufferAttribute(D, 1) : new THREE.Uint16BufferAttribute(D, 1);
+}
+function yalinEs(g, n) { if (g.groups.length) return null; const q = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) q.setAttribute(k, v); q.setIndex(yalinDizin(g, n)); return q.index.count ? q : null; }
 // Var olan kopyalı nesneyi (eşya takımları) aynı düzene alır
-function lodAl(S, q, o = {}) { const L = []; for (let i = 0; i < q.count; i++) { const m = new THREE.Matrix4(); q.getMatrixAt(i, m); L.push(m); } const t = lodEkle(S, q.geometry, null, q.material, L, 'esya', { golge: q.userData.golge, e1: .0042, ...o }); q.parent?.remove(q); return t; }
+function lodAl(S, q, o = {}) { const L = []; for (let i = 0; i < q.count; i++) { const m = new THREE.Matrix4(); q.getMatrixAt(i, m); L.push(m); } const t = lodEkle(S, q.geometry, A.zayif || TELEFON() ? yalinEs(q.geometry, 11) : null, q.material, L, 'esya', { golge: q.userData.golge, e0: .022, e1: .0042, ...o }); q.parent?.remove(q); return t; }
 function lodYaz(t, hepsi, P, cx, cy, cz, tf) {
   const { M, C, K, H, hi, lo } = t, lk = (A.lodK ?? 1) * (A.mode === 'walk' && A.room !== 'bahce' ? 1.5 : 1), e0 = t.e0 * lk, e1 = t.e1, B0 = e0 * .8, B1 = e0 * 1.3, C1 = e1 * 1.8; let a = 0, b = 0;
   const D = [[hi.instanceMatrix.array, hi.instanceColor?.array, hi.geometry.attributes.lodF.array], lo ? [lo.instanceMatrix.array, lo.instanceColor?.array, lo.geometry.attributes.lodF.array] : null];

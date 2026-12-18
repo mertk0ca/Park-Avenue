@@ -254,7 +254,8 @@ def paket(L,q=4):
         for i in range(2,len(p)): o.append(p[i]-p[i-2])
     a=np.array(o); assert abs(a).max()<32767; return base64.b64encode(a.astype('<i2').tobytes()).decode()
 out=dict(y1=b16(h1,50),y2=b16(h2,10),s1=s1,sm=sm,s2=s2,agac=base64.b64encode(np.array(agac).astype('<i2').tobytes()).decode(),yol=paket(yol,8),yakin=yakin,yk=yk,rota=rota,bina=paket(bina,4),dolgu=base64.b64encode((np.array(dol)/[2,2,1,1,1,1]).round().astype('<i2').tobytes()).decode())
-json.dump(out,open('D:/Mert Claude/park-avenue-3d/src/cevre.json','w'),separators=(',',':')); print({k:len(v) if isinstance(v,str) else len(json.dumps(v)) for k,v in out.items()}, os.path.getsize('D:/Mert Claude/park-avenue-3d/src/cevre.json')//1024)
+from pathlib import Path; CIKTI=Path(__file__).resolve().parents[2]/'src'/'cevre.json'
+json.dump(out,open(CIKTI,'w'),separators=(',',':')); print({k:len(v) if isinstance(v,str) else len(json.dumps(v)) for k,v in out.items()}, os.path.getsize(CIKTI)//1024)
 # deneme haritası
 from PIL import ImageDraw
 m=Image.open('sm.png').resize((2000,2000)); g=ImageDraw.Draw(m); T=lambda u,v:(((u-900)*OL+8500)/17000*2000,((v-700)*OL+8500)/17000*2000); [m.putpixel(tuple(int(c) for c in T(a*4,b*4)),(20,120,30)) for a,b in agac if abs(a*4-900)*OL<8400 and abs(b*4-700)*OL<8400]
